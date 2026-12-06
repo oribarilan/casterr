@@ -6,22 +6,38 @@ Casterr's teaser: a short video for the website and social media, played by an H
 ## Requirements
 
 ### Requirement: Storyboard
-The teaser SHALL run about 33 seconds and show, in order: the homework hook, the split of new episodes into the Queue and the Inbox with "Your Queue is what you'll play. Your Inbox is what you might.", the Inbox with one episode queued and the rest leaving on their own, a rule card, Cassy cheering at the empty Inbox, the Queue, Now Playing with Back a Beat, a bookmark whose note writes itself in the Bookmarks tab, the privacy line, and the end card.
+The teaser SHALL run about 24 seconds and show, in order: the homework hook, whose badge pops into a calm Inbox; the Inbox clearing itself, with one episode queued and the rest leaving on their own; Now Playing with Back a Beat; a bookmark whose note writes itself; the privacy lines; and the end card. Cassy SHALL react in each beat and wink on the end card. The camera SHALL look at the phone from a little above. Episodes SHALL be sorted only in the Inbox. Each beat SHALL have one short caption.
 
 #### Scenario: Queue and Inbox first
-- **WHEN** a viewer watches the first 11 seconds
-- **THEN** they have seen where new episodes go, what the Queue and the Inbox are for, and that untouched Inbox episodes leave by themselves
+- **WHEN** a viewer watches the first 9 seconds
+- **THEN** they have seen the homework badge pop into the Inbox, one episode go to the Queue, and the rest of the Inbox leave by itself
 
 #### Scenario: End card
 - **WHEN** the teaser ends
 - **THEN** it shows the icon, "Casterr", "Podcasts, not homework." and "Coming soon to the App Store"
 
+#### Scenario: Captions
+- **WHEN** the beats play
+- **THEN** the captions read, in order, "Your podcast app feels like homework.", "Ignore it. It leaves.", "Missed it? Back a beat.", "Tap once. Casterr takes the note." and "No account. No ads. No tracking."
+
+#### Scenario: Cassy in every beat
+- **WHEN** any beat before the end card plays
+- **THEN** Cassy is on screen and reacts to what happens in it
+
+#### Scenario: Cassy winks at the end
+- **WHEN** the end card has come in
+- **THEN** Cassy in the app icon winks once, on the last bar line at 22 seconds, a strong beat in the music
+
+#### Scenario: Seen from a little above
+- **WHEN** the phone tilts
+- **THEN** its top edge comes nearer and its bottom edge goes away, so the viewer looks down on it, never up
+
 ### Requirement: The twin
-The twin SHALL copy the app's light look: its colors, the system rounded font, its rows, its words from the "Words" section of `podcast_app_concept.md`, and the app's own text for the rule card and the Inbox footer. It SHALL use real shows. Their art, the rounded font and the SF Symbols SHALL come from a setup script and MUST NOT be committed. It only plays the script and MUST NOT need taps.
+The twin SHALL copy the app's light look: its colors, the system rounded font, its rows, its words from the "Words" section of `podcast_app_concept.md`, and the app's own text for the Inbox footer. It SHALL use real shows. Their art, the rounded font and the SF Symbols SHALL come from a setup script and MUST NOT be committed. It only plays the script and MUST NOT need taps.
 
 #### Scenario: Same words as the app
-- **WHEN** the rule card appears
-- **THEN** it reads "Queue new The Daily episodes for you?" and "You play it the day it drops.", as in the app
+- **WHEN** the Inbox footer appears
+- **THEN** it reads "Unplayed episodes are removed after 14 days", as in the app
 
 #### Scenario: Art missing
 - **WHEN** the setup script hasn't run
@@ -31,7 +47,7 @@ The twin SHALL copy the app's light look: its colors, the system rounded font, i
 All motion SHALL be a function of time on one timeline, so that the page can show any moment. Opened in a browser, it SHALL play with a scrubber, and `?t=<seconds>` SHALL open paused at that moment. Each beat SHALL be one block in the file with its start time.
 
 #### Scenario: Jump to a beat
-- **WHEN** the page opens with `?t=20`
+- **WHEN** the page opens with `?t=12`
 - **THEN** it shows the Back a Beat moment, paused
 
 #### Scenario: Same frame twice
@@ -43,7 +59,7 @@ A script SHALL render the teaser frame by frame into a 1080x1920 H.264 MP4 at 60
 
 #### Scenario: Full render
 - **WHEN** the listener runs the export script
-- **THEN** it writes a 1080x1920 MP4 of about 33 seconds, with sound, that plays in QuickTime and in Chrome
+- **THEN** it writes a 1080x1920 MP4 of about 24 seconds, with sound, that plays in QuickTime and in Chrome
 
 #### Scenario: Quick check
 - **WHEN** the script runs with a start, an end and 30 frames per second

@@ -77,21 +77,8 @@
 .tab.selected::before { background: rgba(116, 116, 128, 0.12); }
 
 /* ---------- The Inbox ---------- */
-#rule-card { overflow: hidden; height: 0; opacity: 0; }
 #day-clock { position: absolute; right: 16px; top: 122px; height: 38px; padding: 0 15px 0 12px; border-radius: 19px; display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; }
 #day-clock .sym { color: var(--tangerine); font-size: 18px; }
-#rule-card.shown { height: auto; opacity: 1; }
-#rule-card .inner { padding-bottom: 20px; }
-.rule { display: flex; gap: 10px; align-items: flex-start; padding: 15px 16px; position: relative; }
-.rule .cassy { width: 44px; flex: none; }
-.rule-text { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-.rule .q { font-size: 15px; line-height: 20px; font-weight: 800; padding-right: 24px; text-wrap: pretty; }
-.rule .q b { font-weight: 800; color: var(--tangerine-text); }
-.rule .why { font-size: 12px; line-height: 16px; color: var(--secondary); margin-top: -6px; }
-.rule .actions { display: flex; align-items: center; justify-content: space-between; }
-.pill-button { height: 28px; padding: 0 12px; border-radius: 14px; background: var(--tangerine); color: var(--on-tangerine); font-size: 15px; line-height: 28px; font-weight: 600; }
-.round-30 { width: 30px; height: 30px; border-radius: 50%; background: rgba(116, 116, 128, 0.1); display: flex; align-items: center; justify-content: center; color: var(--tangerine); font-size: 15px; }
-#rule-dismiss { position: absolute; top: 15px; right: 16px; width: 24px; height: 24px; border-radius: 50%; background: rgba(116, 116, 128, 0.1); display: flex; align-items: center; justify-content: center; color: var(--secondary); font-size: 10px; }
 .inbox-card { position: relative; margin: 14px 0 48px; }
 #inbox-also { height: 40px; }
 .inbox-card .face {
@@ -196,3 +183,7 @@
 .cassy.cheer .idle-only { display: none; }
 .cassy.cheer .cheer-only { display: inline; }
 .cassy.cheer .hop { transform: translateY(-4px); }
+.cassy .worried-only, .cassy .phones-only { display: none; }
+.cassy.worried .worried-only, .cassy.phones .phones-only { display: inline; }
+.cassy.worried .smile { display: none; }
+.cassy .pupil { transform: translate(var(--look-x, 0), var(--look-y, 0)); }

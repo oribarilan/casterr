@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Casterr teaser, 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #controls {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px;
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    background: rgba(0, 0, 0, 0.75); color: #fff; font: 13px system-ui, sans-serif;
+  }
+  #controls input[type=range] { flex: 1; min-width: 200px; }
+  #controls button { font: inherit; padding: 4px 10px; }
+  .export #controls { display: none; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./assets/three/build/three.module.js", "three/addons/": "./assets/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="controls">
+  <button id="play">Play</button>
+  <span id="clock">0.00</span>
+  <input id="scrub" type="range" min="0" step="0.01" value="0">
+  <span id="beat-buttons"></span>
+</div>
+<script type="module">
+// The 3D teaser: the twin's frames, saved as stills by export3d.py, filmed on a dark stage. The screen lies on the
+// floor as a glowing slab, and the overlay (captions and full-frame scenes) stands behind it. Everything on the
+// stage is a function of the video time, as in the twin, so any frame renders on its own.
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+
+const params = new URLSearchParams(location.search);
+const exporting = params.has("export");
+if (exporting) document.documentElement.classList.add("export");
+
+const info = await fetch("out/stills/frames.json").then((r) => r.json()).catch(() => null);
+if (!info) throw new Error("stage.html: no stills; run teaser/export3d.py first");
+const lastTime = info.start + (info.frames - 1) / info.fps;
+
+// ---------- Helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+// ---------- Scene. One unit is 100 iOS points: the screen is 4.02 by 8.74. ----------
+const width = 1080, height = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(width, height);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#050506");
+const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 200);
+
+const screenSize = { w: 4.02, h: 8.74 };
+
+/** A texture for one layer's stills. Its image changes each frame. */
+function layerTexture() {
+  const texture = new THREE.Texture();
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
+const screenTexture = layerTexture(), overlayTexture = layerTexture();
+
+// The floor: near black with a faint grid that fades into the dark, and a pool of the screen's light around it.
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2),
+  new THREE.ShaderMaterial({
+    uniforms: { glow: { value: 1 }, halfSize: { value: new THREE.Vector2(screenSize.w / 2, screenSize.h / 2) } },
+    vertexShader: `
+      varying vec3 world;
+      void main() { world = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0); }`,
+    fragmentShader: `
+      uniform float glow; uniform vec2 halfSize;
+      varying vec3 world;
+      float line(float x) { float w = fwidth(x); return 1.0 - smoothstep(0.0, w * 1.5, abs(fract(x - 0.5) - 0.5)); }
+      void main() {
+        vec2 p = world.xz;
+        float grid = max(line(p.x), line(p.y)) * 0.06 + max(line(p.x / 5.0), line(p.y / 5.0)) * 0.06;
+        float fade = exp(-length(p) / 18.0);
+        vec2 d = max(abs(p) - halfSize, 0.0);
+        float pool = exp(-dot(d, d) / 3.0) * glow;
+        vec3 color = vec3(0.002) + vec3(0.12, 0.13, 0.15) * grid * fade + vec3(0.05, 0.047, 0.045) * pool;
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }),
+);
+scene.add(floor);
+
+// The screen: flat on the floor, its top edge away from the camera. It glows, so lights don't change it. Its corners
+// are the phone's (55 pt). Close up, its pixels show: each 3x pixel is a red, a green and a blue stripe, with a dark
+// line between rows. The stripes are smooth waves that average to white, and they fade in only once a pixel covers
+// a few output pixels, so far shots show no moire.
+const screen = new THREE.Mesh(
+  new THREE.PlaneGeometry(screenSize.w, screenSize.h).rotateX(-Math.PI / 2),
+  new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: { map: { value: screenTexture }, opacity: { value: 1 }, pixels: { value: new THREE.Vector2(1206, 2622) } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D map; uniform float opacity; uniform vec2 pixels;
+      varying vec2 vUv;
+      void main() {
+        vec3 color = texture2D(map, vUv).rgb * 0.9;
+        vec2 px = vUv * pixels, cell = fract(px);
+        float size = max(fwidth(px.x), fwidth(px.y));
+        vec3 stripes = 1.0 + cos(6.2832 * (cell.x - vec3(1.0, 3.0, 5.0) / 6.0));
+        vec3 mask = stripes * (0.8 + 0.2 * cos(6.2832 * cell.y)) / 0.8;
+        color *= mix(vec3(1.0), mask, 0.75 * (1.0 - smoothstep(0.15, 0.3, size)));
+        vec2 p = (vUv - 0.5) * vec2(402.0, 874.0), q = abs(p) - vec2(201.0 - 55.0, 437.0 - 55.0);
+        float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 55.0;
+        gl_FragColor = vec4(color, opacity * (1.0 - smoothstep(-fwidth(edge), fwidth(edge), edge)));
+        #include <colorspace_fragment>
+      }`,
+  }),
+);
+screen.position.y = 0.01;
+scene.add(screen);
+
+// The overlay stands behind the screen, facing the camera, at 0.4 of the twin's stage size. While the phone shows,
+// it sinks into the floor so only the caption (about 14% from its top) stands above, just past the screen. When the
+// phone fades for a full-frame scene, it rises to its full height.
+const overlaySize = { w: 10.8 * 0.4, h: 19.2 * 0.4 };
+const overlayUp = overlaySize.h / 2, overlayDown = 2 - 0.36 * overlaySize.h;
+const overlay = new THREE.Mesh(
+  new THREE.PlaneGeometry(overlaySize.w, overlaySize.h),
+  new THREE.MeshBasicMaterial({ map: overlayTexture, transparent: true, depthWrite: false }),
+);
+overlay.position.set(0, overlayUp, -screenSize.h / 2 - 0.6);
+scene.add(overlay);
+
+// ---------- Lens and film ----------
+// Depth of field focuses on the camera's target. Bloom lifts the brightest parts of the screen. The last pass adds
+// a vignette and grain, seeded with the frame number, so a frame always gets the same grain.
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 24, aperture: 0.001, maxblur: 0.006 });
+composer.addPass(bokeh);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.14, 0.4, 0.95));
+composer.addPass(new OutputPass());
+const film = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, frame: { value: 0 } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float frame;
+    varying vec2 vUv;
+    float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    void main() {
+      vec3 color = texture2D(tDiffuse, vUv).rgb;
+      vec2 c = vUv - 0.5;
+      color *= 1.0 - 0.55 * smoothstep(0.25, 0.85, length(c * vec2(1.0, 0.7)));
+      color += (hash(vec3(gl_FragCoord.xy, frame)) - 0.5) * 0.045;
+      gl_FragColor = vec4(color, 1.0);
+    }`,
+});
+composer.addPass(film);
+
+// ---------- Camera ----------
+// Rows of [video time, shot]. A shot looks at `target` from `distance` away, `azimuth` degrees around the vertical
+// (0 is straight on, positive from the right) and `elevation` degrees up. The rows sit on the beats of the music,
+// like the twin's cuts. On the screen, a point x pt across and y pt down is at [(x - 201) / 100, 0, (y - 437) / 100].
+const onOverlay = (distance, azimuth, elevation) => ({ target: [0, overlayUp, overlay.position.z], distance, azimuth, elevation });
+const onScreen = (x, y, distance, azimuth, elevation, lift = 0) => ({ target: [(x - 201) / 100, lift, (y - 437) / 100], distance, azimuth, elevation });
+const wide = (azimuth = 0) => onScreen(201, 300, 21, azimuth, 30, 0.8);
+// Each beat opens wide, so its caption reads behind the screen. For a tap the camera eases in a little and back out,
+// over about a second each way. Only Back a Beat goes all the way in.
+const shots = [
+  [0, onOverlay(18, -3, 5)], // the badge inflates in the dark
+  [2, onOverlay(16, 0, 4)], // and pops on the downbeat
+  [3, onOverlay(16.5, 2, 5)], // the split
+  [6.6, onOverlay(17.5, 3, 6)],
+  [7.5, wide(-3)], // the phone comes up on the Inbox
+  [10.6, onScreen(201, 250, 17, 0, 34, 0.7)], // a slow drift over the card swipes
+  [11.4, wide(2)], // the rule card
+  [12.5, onScreen(160, 330, 14, 2, 38, 0.5)], // its tap
+  [14, wide(0)], // Cassy cheers
+  [16.3, wide(-2)], // the Queue
+  [17.2, onScreen(260, 650, 15, -2, 38, 0.5)], // play in the mini player
+  [18.6, wide(0)], // Now Playing, with its caption
+  [20, onScreen(201, 641, 1.4, 5, 60)], // the pause, close enough for the pixels
+  [21, onScreen(201, 641, 1.5, 6, 60)], // the play
+  [22.6, wide(2)], // the bookmark
+  [23.6, onScreen(230, 640, 15, 2, 38, 0.5)],
+  [24.8, wide(0)], // the Bookmarks tab
+  [26.2, onScreen(201, 330, 16, -2, 36, 0.6)], // the note writes itself
+  [27.6, onScreen(201, 330, 16.5, -3, 35, 0.6)],
+  [28.5, onOverlay(17, -3, 6)], // the privacy lines
+  [30, onOverlay(16, 0, 4)], // the end card
+  [34, onOverlay(14.5, 1, 5)],
+];
+
+// The camera passes through each row without stopping: every value follows a cubic curve whose slope at a row is
+// the average rate between its neighbours. Where a value holds or turns back, its slope is zero, so it never
+// overshoots a row; that keeps a close-up on its spot. The distance moves on a log scale, so a push-in zooms at an even pace
+// instead of rushing at the end.
+const values = (s) => [...s.target, Math.log(s.distance), s.azimuth, s.elevation];
+function shotAt(t) {
+  const last = shots.length - 1;
+  const i = clamp(shots.findIndex(([time]) => time > t) - 1, 0, last - 1);
+  const at = (k) => shots[clamp(k, 0, last)][0], row = (k) => values(shots[clamp(k, 0, last)][1]);
+  const [t0, t1] = [at(i), at(i + 1)], span = t1 - t0, p = clamp((t - t0) / span);
+  const slope = (k) => row(k).map((v, j) => {
+    if (k <= 0 || k >= last) return 0;
+    const [before, after] = [row(k - 1)[j], row(k + 1)[j]];
+    return (v - before) * (after - v) <= 0 ? 0 : (after - before) / (at(k + 1) - at(k - 1));
+  });
+  const [a, b, ma, mb] = [row(i), row(i + 1), slope(i), slope(i + 1)];
+  const h = [2 * p ** 3 - 3 * p ** 2 + 1, p ** 3 - 2 * p ** 2 + p, -2 * p ** 3 + 3 * p ** 2, p ** 3 - p ** 2];
+  const v = a.map((_, j) => h[0] * a[j] + h[1] * span * ma[j] + h[2] * b[j] + h[3] * span * mb[j]);
+  return { target: v.slice(0, 3), distance: Math.exp(v[3]), azimuth: v[4], elevation: v[5] };
+}
+
+// The focus is on the target. The blur grows as the camera comes closer, as with a real lens, so the close-ups have
+// a shallow focus.
+function aim({ target, distance, azimuth, elevation }) {
+  const [az, el] = [THREE.MathUtils.degToRad(azimuth), THREE.MathUtils.degToRad(elevation)];
+  const center = new THREE.Vector3(...target);
+  camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(distance).add(center);
+  camera.lookAt(center);
+  bokeh.uniforms.focus.value = distance;
+  bokeh.uniforms.aperture.value = 0.5 / distance ** 2;
+}
+
+// ---------- Timeline ----------
+/** Loads one still, decoded, so the frame can draw at once. */
+async function still(layer, n) {
+  const image = new Image();
+  image.src = `out/stills/${layer}/${String(n).padStart(5, "0")}.png`;
+  await image.decode();
+  return image;
+}
+
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+
+/** Draws the stage at video time t, from the stills of the nearest saved frame. Resolves when it is drawn. */
+async function seek(t) {
+  const n = clamp(Math.round((t - info.start) * info.fps), 0, info.frames - 1);
+  const [s, o] = await Promise.all([still("screen", n), still("overlay", n)]);
+  screenTexture.image = s; screenTexture.needsUpdate = true;
+  overlayTexture.image = o; overlayTexture.needsUpdate = true;
+  const phone = info.phone[n];
+  screen.material.uniforms.opacity.value = phone;
+  floor.material.uniforms.glow.value = phone;
+  overlay.position.y = lerp(overlayUp, overlayDown, inOut(phone));
+  aim(shotAt(t));
+  film.uniforms.frame.value = n;
+  composer.render();
+  await frame();
+}
+
+const ready = still("screen", 0).then(() => undefined);
+// `shots` is the camera table, open for trying shots from the console.
+window.stage = { start: info.start, duration: lastTime, ready, seek, shots };
+
+// ---------- Preview ----------
+if (!exporting) {
+  const scrub = document.getElementById("scrub"), clock = document.getElementById("clock"), play = document.getElementById("play");
+  [scrub.min, scrub.max] = [info.start, lastTime];
+  let now = clamp(Number(params.get("t") ?? info.start), info.start, lastTime), playing = false, busy = false;
+  const show = async () => {
+    if (busy) return;
+    busy = true; await seek(now); busy = false;
+    scrub.value = now; clock.textContent = now.toFixed(2);
+  };
+  const fit = () => {
+    const room = window.innerHeight - document.getElementById("controls").offsetHeight;
+    const scale = Math.min(window.innerWidth / width, room / height);
+    Object.assign(renderer.domElement.style, { transform: `scale(${scale})`, left: `${(window.innerWidth - width * scale) / 2}px` });
+  };
+  // Play shows frames as fast as the stills load. It is silent; the export has the sound.
+  let last = 0;
+  const tick = async (stamp) => {
+    if (!playing) return;
+    now = Math.min(lastTime, now + (stamp - last) / 1000); last = stamp;
+    await show();
+    if (now >= lastTime) { playing = false; play.textContent = "Play"; return; }
+    requestAnimationFrame(tick);
+  };
+  play.onclick = () => {
+    playing = !playing; play.textContent = playing ? "Pause" : "Play";
+    if (playing) { if (now >= lastTime) now = info.start; last = performance.now(); requestAnimationFrame(tick); }
+  };
+  scrub.oninput = () => { playing = false; play.textContent = "Play"; now = Number(scrub.value); show(); };
+  for (const b of info.beats.filter((b) => b.start >= info.start && b.start <= lastTime)) {
+    const button = document.createElement("button");
+    button.textContent = b.name;
+    button.onclick = () => { playing = false; play.textContent = "Play"; now = b.start; show(); };
+    document.getElementById("beat-buttons").append(button);
+  }
+  window.addEventListener("resize", fit);
+  fit(); ready.then(show);
+}
+</script>
+</body>
+</html>

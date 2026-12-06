@@ -1,6 +1,6 @@
 // Fills teaser/assets/ with what the teaser twin needs but the repository must not hold:
 // the shows' art from Apple's podcast directory, the Mac's rounded system font, the app icon, SF Symbols as PNGs,
-// and the music track.
+// the music track, and three.js for the 3D stage.
 // Run from the repository root: swift teaser/assets.swift
 
 import AppKit
@@ -77,6 +77,30 @@ var failures = 0
         print("Music: music.mp3")
     } catch {
         print("Music download failed: \(error.localizedDescription)")
+        failures += 1
+    }
+}
+
+/// three.js 0.187.0 (MIT) from the npm registry, for teaser/stage.html: its build/ and examples/jsm/ folders, unpacked
+/// into teaser/assets/three. The version is pinned, so renders stay the same.
+@MainActor func fetchThree() async {
+    let target = assets.appending(path: "three")
+    do {
+        let (archive, _) = try await URLSession.shared.download(
+            from: URL(string: "https://registry.npmjs.org/three/-/three-0.187.0.tgz")!)
+        try? fileManager.removeItem(at: target)
+        try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+        let tar = Process()
+        tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
+        tar.arguments = [
+            "-xzf", archive.path, "-C", target.path, "--strip-components", "1", "package/build", "package/examples/jsm",
+        ]
+        try tar.run()
+        tar.waitUntilExit()
+        guard tar.terminationStatus == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        print("three.js: three/")
+    } catch {
+        print("three.js download failed: \(error.localizedDescription)")
         failures += 1
     }
 }
@@ -173,4 +197,5 @@ renderIcon()
 renderSymbols()
 await fetchArt()
 await fetchMusic()
+await fetchThree()
 exit(failures == 0 ? 0 : 1)

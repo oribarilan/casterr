@@ -103,28 +103,22 @@
   #pop-ring { position: absolute; left: 390px; top: 800px; width: 300px; height: 300px; border-radius: 50%; border: 22px solid #FF3B30; opacity: 0; }
   .shard { position: absolute; left: 540px; top: 950px; border-radius: 12px; opacity: 0; }
 
-  /* ---------- Beat 2, the split: tiles drop in and sort into a Queue lane and an Inbox lane ---------- */
-  #split { opacity: 0; }
-  .lane {
-    position: absolute; top: 520px; width: 450px; height: 900px; padding: 46px 40px 0;
-    border-radius: 56px; background: rgba(255, 255, 255, 0.7); box-shadow: 0 20px 50px rgba(58, 20, 5, 0.08);
-    opacity: 0;
-  }
-  .lane h2 { margin: 0; display: flex; align-items: center; gap: 22px; font-size: 64px; line-height: 76px; font-weight: 900; color: var(--label); }
-  .lane h2 .sym { color: var(--tangerine); font-size: 54px; }
-  .lane p { margin: 10px 0 0; font-size: 38px; line-height: 46px; font-weight: 700; color: rgba(42, 26, 18, 0.55); }
-  .tile { position: absolute; left: 0; top: 0; width: 200px; height: 200px; border-radius: 46px; object-fit: cover; box-shadow: 0 14px 30px rgba(58, 20, 5, 0.18); opacity: 0; }
-  .tile.far { width: 300px; height: 300px; border-radius: 69px; filter: blur(14px); box-shadow: none; }
+  /* Cassy, the guide on the stage, in front of the phone. guide() places her each frame. */
+  #guide { position: absolute; left: 0; top: 0; opacity: 0; }
+  #guide .cassy { width: 100%; filter: drop-shadow(0 10px 18px rgba(58, 20, 5, 0.22)); }
+  .layer-screen #guide { display: none; }
 
-  /* ---------- Beat 9, privacy: three short lines, one at a time ---------- */
+  /* ---------- Beat 5, privacy: three short lines, one at a time ---------- */
   #privacy { opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding-bottom: 80px; }
   #privacy span { font-size: 128px; line-height: 1.05; font-weight: 900; color: var(--ink); letter-spacing: -0.01em; opacity: 0; }
   #privacy span:last-child { color: var(--tangerine-text); }
 
-  /* ---------- Beat 10, the end card, after the website's header ---------- */
+  /* ---------- Beat 6, the end card, after the website's header ---------- */
   #endcard { opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 100px; text-align: center; color: var(--ink); }
   #endcard > * { opacity: 0; }
-  #end-icon { width: 300px; height: 300px; border-radius: 68px; box-shadow: 0 24px 60px rgba(58, 20, 5, 0.22); margin-bottom: 56px; }
+  #end-icon { position: relative; width: 300px; height: 300px; border-radius: 68px; overflow: hidden; box-shadow: 0 24px 60px rgba(58, 20, 5, 0.22); margin-bottom: 56px; }
+  #end-icon img, #end-icon svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #wink { opacity: 0; }
   #endcard h1 { margin: 0; font-size: 150px; line-height: 1.05; font-weight: 900; letter-spacing: -0.02em; }
   #endcard p { margin: 18px 0 64px; font-size: 64px; font-weight: 700; }
   #endcard .store { padding: 32px 64px; border-radius: 999px; background: var(--tangerine); color: var(--on-tangerine); font-size: 46px; font-weight: 700; }
@@ -144,6 +138,18 @@
   .bare #phone { left: 0; top: 0; margin: 0; transform: none; }
   .bare #phone .body, .bare .island { display: none; }
   .bare #screen { border-radius: 0; }
+
+  /* ?export&layer=screen and &layer=overlay: the two stills of each frame for stage.html. The screen layer is the
+     screen alone, flat and whole, whatever the beats do to the phone. The overlay is everything else on a clear
+     ground, in light colors for the dark stage. */
+  .layer-screen #stage { width: 402px; height: 874px; background: var(--grouped); }
+  .layer-screen #phone { left: 0; top: 0; margin: 0; transform: none !important; opacity: 1 !important; }
+  .layer-screen #phone .body, .layer-screen .island { display: none; }
+  .layer-screen #screen { border-radius: 0; }
+  .layer-overlay { --ink: #FFF4EC; --label: #FFF; --tangerine-text: #FF8A5C; }
+  .layer-overlay, .layer-overlay body, .layer-overlay #stage { background: transparent; }
+  .layer-overlay #phone { visibility: hidden; }
+  .layer-overlay #badge-label { color: rgba(255, 244, 236, 0.6); }
 </style>
 <link rel="stylesheet" href="twin.css">
 </head>
@@ -162,6 +168,7 @@
       <div class="touch" id="touch"></div>
     </div>
   </div>
+  <div id="guide"></div>
 </div>
 <div id="controls">
   <button id="play">Play</button>
@@ -220,12 +227,24 @@ function restore() {
 }
 const params = new URLSearchParams(location.search);
 const exporting = params.has("export");
+// ?variant=<key> picks one of the variants that a section offers while the listener chooses, and shows the key. Default: A.
+const variant = params.get("variant") ?? "A";
+if (params.has("variant")) {
+  const key = document.createElement("div");
+  key.textContent = variant;
+  key.style.cssText = "position:absolute;left:28px;top:28px;z-index:99;padding:6px 26px;border-radius:24px;background:rgba(0,0,0,.7);color:#fff;font:800 84px/1.1 system-ui";
+  $("#stage").append(key);
+}
 buildScreens(params.has("calibrate") ? calibrateContent : teaserContent);
+$("#guide").innerHTML = cassy();
 applyTracking($("#screens"));
 
 // ---------- Camera, touches and rows: shared by the beats ----------
 
-/** Films the phone: `y` moves it down in stage px, `rx`/`ry` tilt it in degrees, `zoom` scales it. */
+/**
+ * Films the phone: `y` moves it down in stage px, `rx`/`ry` tilt it in degrees, `zoom` scales it. A negative `rx`
+ * brings its top edge closer, so the camera looks down on it from a little above.
+ */
 function camera({ y = 0, rx = 0, ry = 0, zoom = 1 } = {}) {
   style($("#phone"), { transform: `translateY(${y}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${1.54 * zoom})` });
 }
@@ -271,25 +290,7 @@ function cassyHop(cassy, t, start) {
 const bump = (t, a, b) => Math.sin(Math.PI * span(t, a, b));
 
 // ---------- The full-stage scenes, built once ----------
-const split = {
-  queue: ["the-daily", "up-first", "radiolab", "99-invisible"],
-  inbox: ["hard-fork", "crime-junkie", "pod-save-america", "dateline", "planet-money"],
-  // Drop order, and where each tile lands in the pile before it sorts: center x, center y, angle.
-  drops: ["the-daily", "hard-fork", "up-first", "crime-junkie", "radiolab", "pod-save-america", "99-invisible", "dateline", "planet-money"],
-  pile: [[300, 760, -8], [560, 720, 6], [800, 790, -4], [250, 1010, 5], [520, 980, -3], [790, 1040, 9], [330, 1260, -6], [580, 1230, 4], [820, 1290, -7]],
-  // Blurred tiles far behind, for depth: show, center x, center y, angle.
-  far: [["radiolab", 40, 1060, 12], ["dateline", 1050, 960, -10], ["the-daily", 60, 1620, -8], ["hard-fork", 1030, 1560, 9], ["planet-money", 330, 1830, 6], ["up-first", 790, 1850, -12]],
-};
-/** A tile's slot in its lane: center x and y. Two columns, 210 px apart. */
-function slot(show) {
-  const lane = split.queue.includes(show) ? split.queue : split.inbox;
-  const i = lane.indexOf(show), left = lane === split.queue ? 190 : 680;
-  return [left + (i % 2) * 210, 870 + Math.floor(i / 2) * 210];
-}
-
 function buildScenes() {
-  const lane = (id, left, icon, name, line) =>
-    `<div class="lane" id="${id}" style="left:${left}px"><h2>${symbol(icon)}${name}</h2><p>${line}</p></div>`;
   $("#scene-full").innerHTML = `
     <div class="layer" id="hook">
       <div id="badge"><span id="badge-n">0</span></div>
@@ -300,15 +301,13 @@ function buildScenes() {
         return `<i class="shard" style="width:${w.toFixed(0)}px;height:${h.toFixed(0)}px;margin:${(-h / 2).toFixed(0)}px 0 0 ${(-w / 2).toFixed(0)}px;background:${i % 3 ? "#FF3B30" : "#FF8A7F"}"></i>`;
       }).join("")}
     </div>
-    <div class="layer" id="split">
-      ${split.far.map(([show]) => `<img class="tile far" src="${art(show)}" alt="">`).join("")}
-      ${lane("lane-queue", 70, "list.bullet", "Queue", "Ready to play.")}
-      ${lane("lane-inbox", 560, "tray", "Inbox", "Waiting for a yes.")}
-      ${split.drops.map((show) => `<img class="tile near" data-show="${show}" src="${art(show)}" alt="">`).join("")}
-    </div>
     <div class="layer" id="privacy"><span>No account.</span><span>No ads.</span><span>No tracking.</span></div>
     <div class="layer" id="endcard">
-      <img id="end-icon" src="assets/icon.png" alt="">
+      <div id="end-icon"><img src="assets/icon.png" alt="">
+        <svg viewBox="0 0 1024 1024" aria-hidden="true"><g id="wink" transform="rotate(-9 620 463)">
+          <circle cx="620" cy="463" r="97" fill="#FFF4EC"/>
+          <path d="M556 478Q620 404 684 478" fill="none" stroke="#3A1405" stroke-width="24" stroke-linecap="round"/>
+        </g></svg></div>
       <h1>Casterr</h1>
       <p>Podcasts, not homework.</p>
       <span class="store">Coming soon to the App Store</span>
@@ -339,19 +338,19 @@ function caption(words, t, start, end) {
 }
 
 // Beat 1: the hook. A red badge counts unplayed episodes past 200 and inflates like a balloon, wobbling and
-// stretching, until it pops into shards with a flash and a ring, and the stage is clear.
-const popAt = 2.05;
+// stretching, until it pops into shards with a flash and a ring on the downbeat where the band comes in.
+const popAt = 2;
 beat("Hook", 0, 3, (t) => {
   caption("Your podcast app feels like homework.", t, 0, 3);
   if (t >= 3) return;
   style($("#hook"), { opacity: 1 });
-  const climb = span(t, 0.2, 1.95);
+  const climb = span(t, 0.2, 1.9);
   text($("#badge-n"), String(Math.round(247 * climb * climb)));
   // Inflating: bigger with the count, a wobble that grows, and a stretch that strains just before the pop.
   const born = ease.spring(span(t, 0.05, 0.5));
   const size = born * lerp(0.4, 1.2, Math.pow(climb, 0.8));
   const wobble = (0.02 + 0.05 * climb) * Math.sin(t * 13);
-  const strain = 0.06 * span(t, 1.75, popAt) * Math.sin(t * 60);
+  const strain = 0.06 * span(t, 1.7, popAt) * Math.sin(t * 60);
   style($("#badge"), {
     opacity: t < popAt ? 1 : 0,
     transform: `rotate(${4 * climb * Math.sin(t * 7)}deg) scale(${size * (1 + wobble + strain)}, ${size * (1 - wobble + strain)})`,
@@ -374,39 +373,11 @@ beat("Hook", 0, 3, (t) => {
   });
 });
 
-// Beat 2: the split. Tiles drop into a pile, then the starred shows sort into the Queue lane and the rest
-// into the Inbox lane. No phone.
-beat("Split", 3, 7, (t) => {
-  caption("Your Queue is what you'll play. Your Inbox is what you might.", t, 3, 7);
-  if (t >= 7) return;
-  const leave = ease.inOut(span(t, 6.6, 7));
-  style($("#split"), { opacity: 1 - leave, transform: `scale(${1 - 0.04 * leave})` });
-  document.querySelectorAll("#split .far").forEach((tile, i) => {
-    const [, x, y, angle] = split.far[i];
-    style(tile, { opacity: 0.22 * span(t, 3, 3.5), transform: `translate(${x - 150}px, ${y - 150 + 90 * span(t, 3, 7)}px) rotate(${angle}deg)` });
-  });
-  ["#lane-queue", "#lane-inbox"].forEach((id, i) => {
-    const p = ease.out(span(t, 4.25 + i * 0.1, 4.75 + i * 0.1));
-    style($(id), { opacity: p, transform: `translateY(${(1 - p) * 40}px)` });
-  });
-  document.querySelectorAll("#split .near").forEach((tile, i) => {
-    const [px, py, angle] = split.pile[i];
-    const drop = ease.spring(span(t, 3.05 + i * 0.1, 3.75 + i * 0.1));
-    const sort = ease.inOut(span(t, 4.6 + i * 0.06, 5.25 + i * 0.06));
-    const [sx, sy] = slot(tile.dataset.show);
-    const x = lerp(px, sx, sort), y = lerp(lerp(-260, py, drop), sy, sort);
-    style(tile, {
-      opacity: span(t, 3.05 + i * 0.1, 3.2 + i * 0.1),
-      transform: `translate(${x - 100}px, ${y - 100}px) rotate(${angle * (1 - sort)}deg) scale(${lerp(1, 0.9, sort)})`,
-    });
-  });
-});
-
-// Beat 3: the Inbox. The phone swings in and moves in on the cards. The top card swipes right into the Queue,
-// the next one takes the card and swipes left to remove it, then two weeks pass in a second and the episodes
-// nobody touched leave on their own.
+// Beat 2: the Inbox clears itself. The phone comes up under the pop and moves in on the cards. The top card
+// swipes right into the Queue on the beat at 4, then two weeks pass in a few seconds and the episodes nobody
+// touched leave on their own.
 const inboxAges = { "inbox-dateline": 3, "inbox-crime-junkie": 2, "card-pod-save-america": 1 };
-const clockStart = 9.1, clockLength = 2.1;
+const clockStart = 4.6, clockLength = 2.1;
 /** Days passed on the clock: fast at first, slowing down so the last days' countdown can be read. */
 const daysPassed = (t) => 14 * (1 - Math.pow(1 - span(t, clockStart, clockStart + clockLength), 2));
 /** When an untouched episode leaves: at 14 days, counted from its own day. */
@@ -415,6 +386,7 @@ const leavesAt = (id) => clockStart + clockLength * (1 - Math.sqrt(inboxAges[id]
 /**
  * Drags an Inbox card sideways as CardDrag does: a finger pulls it past a third of its width, then it flies off.
  * It tilts by offset / 20 degrees about its bottom edge, and its Queue or Remove stamp fades in with the drag.
+ * It lets go at `down` + 0.4.
  */
 function swipeCard(face, t, down, direction) {
   const release = down + 0.4;
@@ -433,30 +405,28 @@ function takeCard(id, t, start) {
   collapse($(`#inbox-${id}`), ease.inOut(span(t, start, start + 0.3)));
 }
 
-beat("Inbox", 7, 11, (t) => {
-  caption("Don't want it? Do nothing. It leaves on its own.", t, 7, 11);
-  const enter = ease.inOut(span(t, 7, 7.7));
-  style($("#phone"), { opacity: span(t, 7, 7.3) });
-  // It swings in, then moves in on the cards so their text reads, keeping its top below the caption.
-  const near = ease.inOut(span(t, 7.3, 7.8)) * (1 - ease.inOut(span(t, 10.55, 11)));
-  camera({ y: 240 * (1 - enter) + 300 * near, rx: 18 * (1 - enter), ry: -22 * (1 - enter), zoom: lerp(0.88, 1, enter) * lerp(1, 1.3, near) });
+beat("Inbox", popAt, 7, (t) => {
+  caption("Ignore it. It leaves.", t, 3, 9);
+  // The phone swings up under the shards, tilted, and settles.
+  const enter = ease.inOut(span(t, popAt + 0.05, popAt + 0.8));
+  style($("#phone"), { opacity: span(t, popAt + 0.05, popAt + 0.4) });
+  // Then it moves in on the cards so their text reads, keeping its top below the caption.
+  const near = ease.inOut(span(t, 2.8, 3.3)) * (1 - ease.inOut(span(t, 6.6, 7)));
+  camera({ y: 240 * (1 - enter) + 300 * near, rx: -6 - 12 * (1 - enter) + 6 * near, ry: -22 * (1 - enter), zoom: lerp(0.88, 1, enter) * lerp(1, 1.3, near) });
   style($("#inbox"), { opacity: 1 });
   toggle($("#miniplayer"), "paused", true);
 
-  // Right queues Planet Money; the Queue tab answers. Then Hard Fork takes the card, and left removes it.
-  swipeCard($("#card-planet-money"), t, 7.75, 1);
-  style($("#tab-queue .icon"), { transform: `scale(${1 + 0.3 * bump(t, 8.3, 8.7)})` });
-  takeCard("hard-fork", t, 8.25);
-  if (t >= 8.55) swipeCard($("#card-hard-fork"), t, 8.55, -1);
-  takeCard("pod-save-america", t, 9.05);
-  const rowsGone = (t >= 8.25 ? 1 : 0) + (t >= 9.05 ? 1 : 0);
+  // Right queues Planet Money on the beat; the Queue tab answers, and Pod Save America takes the card.
+  swipeCard($("#card-planet-money"), t, 3.6, 1);
+  style($("#tab-queue .icon"), { transform: `scale(${1 + 0.3 * bump(t, 4.1, 4.5)})` });
+  takeCard("pod-save-america", t, 4.1);
 
   // The clock runs: each episode shows the app's countdown in its last 3 days, then fades and closes up.
   const elapsed = daysPassed(t);
-  const clock = Math.min(ease.out(span(t, clockStart - 0.25, clockStart)), 1 - span(t, 10.95, 11.1));
+  const clock = Math.min(ease.out(span(t, clockStart - 0.25, clockStart)), 1 - span(t, 6.85, 7));
   style($("#day-clock"), { opacity: clock, transform: `scale(${lerp(0.85, 1, clock)})` });
   text($("#day-clock-n"), `Day ${Math.min(14, Math.floor(elapsed) + 1)}`);
-  let rowsLeft = 4 - rowsGone;
+  let rowsLeft = 3 - (t >= 4.1 ? 1 : 0);
   for (const id of Object.keys(inboxAges)) {
     const el = $(`#${id}`), days = Math.ceil(14 - inboxAges[id] - elapsed);
     if (t > clockStart && days <= 3) {
@@ -478,42 +448,37 @@ beat("Inbox", 7, 11, (t) => {
   style($("#inbox-footer"), { opacity: 1 - cardGone });
 });
 
-// Beat 4: the rule card. It grows in at the top, the camera leans in, a tap accepts it, and it closes.
-beat("Rule card", 11, 14, (t) => {
-  caption("It notices your habits. You decide.", t, 11, 14);
-  const card = $("#rule-card");
-  const shown = ease.inOut(span(t, 11.05, 11.6)) * (1 - ease.inOut(span(t, 13.45, 13.9)));
-  style(card, { height: `${card.firstElementChild.offsetHeight * shown}px`, opacity: shown });
-  const lean = ease.inOut(span(t, 11.3, 12.1)) * (1 - ease.inOut(span(t, 13.1, 13.95)));
-  camera({ y: 200 * lean, rx: 4 * lean, zoom: lerp(1, 1.22, lean) });
-  const accept = $("#rule-accept"), box = where(accept);
-  touch(t, box.x + box.w / 2, box.y + box.h / 2, 12.6, 12.75);
-  const press = Math.min(span(t, 12.6, 12.67), 1 - span(t, 12.75, 12.85));
-  style(accept, { transform: `scale(${1 - 0.06 * press})`, opacity: 1 - 0.25 * press });
-});
-
-// Beat 5: Inbox zero. Cassy pops in and cheers, hopping every 1.1 seconds as CassyView does, while the
-// camera moves in on her. There is no caption, so the phone can rise into the caption's space.
-beat("Cheer", 14, 16, (t) => {
-  const close = ease.inOut(span(t, 14, 14.9));
-  camera({ y: -60 * close, zoom: lerp(1, 1.22, close) });
+// Inbox zero, on the bar line at 7. Cassy pops in and cheers, hopping every 1.1 seconds as CassyView does, while
+// the camera moves in on her.
+beat("Cheer", 7, 9, (t) => {
+  const close = ease.inOut(span(t, 7, 7.9));
+  camera({ y: -60 * close, rx: -6 * (1 - close), zoom: lerp(1, 1.22, close) });
   const empty = $("#inbox-empty"), cassy = $("#cassy");
-  style(empty, { opacity: span(t, 14, 14.25) });
-  style(cassy, { transform: `scale(${lerp(0.6, 1, ease.spring(span(t, 14, 14.6)))})`, transformOrigin: "50% 100%" });
+  style(empty, { opacity: span(t, 7, 7.25) });
+  style(cassy, { transform: `scale(${lerp(0.6, 1, ease.spring(span(t, 7, 7.6)))})`, transformOrigin: "50% 100%" });
   toggle(cassy, "cheer", true);
-  cassyHop(cassy, t, 14);
+  cassyHop(cassy, t, 7);
 });
 
-// Beat 6: the Queue. Back from the Inbox to the Queue, where the right episodes wait, Hard Fork included.
-// The Daily is paused at 13:04; a tap on the mini player's play button starts it.
-const playAt = 17.3;
-beat("Queue", 16, 18, (t) => {
-  caption("Open the app. Press play.", t, 16, 18);
-  const settle = ease.inOut(span(t, 16, 16.6));
-  camera({ y: -60 * (1 - settle), zoom: lerp(1.22, 1, settle) });
+// Beat 3: Back a Beat. Back to the Queue, play on the beat at 10, and Now Playing comes up. Pause on the downbeat
+// at 12, then play at 13: the strip shows the playhead step back from where it paused to the quiet gap before it,
+// and play on from there.
+const playAt = 10, sheetUp = 10.5, pauseAt = 12, resumeAt = 13;
+const episodeLength = 1720, pausedAt = 785.5, gapAt = 782;
+/** Seconds into the episode at time t. */
+function elapsedAt(t) {
+  if (t < pauseAt) return pausedAt - (pauseAt - t);
+  if (t < resumeAt + 0.45) return lerp(pausedAt, gapAt, ease.inOut(span(t, resumeAt, resumeAt + 0.45)));
+  return gapAt + (t - resumeAt - 0.45);
+}
+const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+beat("Back a Beat", 9, 14, (t) => {
+  caption("Missed it? Back a beat.", t, 9, 14);
+  // From the Inbox back to the Queue, where The Daily is paused at 13:04.
   const back = where($("#inbox-back"));
-  touch(t, back.x + back.w / 2, back.y + back.h / 2, 16.1, 16.2);
-  const pop = ease.inOut(span(t, 16.2, 16.65));
+  touch(t, back.x + back.w / 2, back.y + back.h / 2, 9, 9.1);
+  const pop = ease.inOut(span(t, 9.1, 9.55));
   style($("#inbox"), { transform: `translateX(${402 * pop}px)`, boxShadow: `0 0 30px rgba(0, 0, 0, ${0.15 * (1 - pop)})` });
   style($("#queue"), { opacity: pop > 0 ? 1 : 0, transform: `translateX(${-120 * (1 - pop)}px)` });
   toggle($("#queue"), "no-inbox", true);
@@ -523,31 +488,14 @@ beat("Queue", 16, 18, (t) => {
   text($("#queue-the-daily .label.word"), playing ? "Playing" : "Paused");
   // The play button is the last 30 points of the mini player, inside its 16-point padding.
   const mini = where($("#miniplayer"));
-  touch(t, mini.x + mini.w - 31, mini.y + mini.h / 2, playAt - 0.1, playAt);
-});
-
-// Beat 7: Back a Beat. A tap on the mini player brings up Now Playing. Pause, then play: the strip shows the
-// playhead step back from where it paused to the quiet gap before it, and play on from there.
-const episodeLength = 1720, pauseAt = 19.55, resumeAt = 20.75, sheetUp = 18.3;
-const pausedAt = 785.5, gapAt = 782;
-/** Seconds into the episode at time t. */
-function elapsedAt(t) {
-  if (t < pauseAt) return pausedAt - (pauseAt - t);
-  if (t < resumeAt + 0.45) return lerp(pausedAt, gapAt, ease.inOut(span(t, resumeAt, resumeAt + 0.45)));
-  return gapAt + (t - resumeAt - 0.45);
-}
-const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-beat("Back a Beat", 18, 23, (t) => {
-  caption("Back a Beat. Hear the end of the thought.", t, 18, 23);
-  const mini = where($("#miniplayer"));
-  touch(t, mini.x + mini.w * 0.45, mini.y + mini.h / 2, sheetUp - 0.1, sheetUp);
-  const up = ease.out(span(t, sheetUp, sheetUp + 0.5));
+  touch(t, mini.x + mini.w - 31, mini.y + mini.h / 2, playAt, playAt + 0.1);
+  touch(t, mini.x + mini.w * 0.45, mini.y + mini.h / 2, sheetUp, sheetUp + 0.1);
+  const up = ease.out(span(t, sheetUp + 0.1, sheetUp + 0.6));
   style($("#sheet-dim"), { opacity: up });
   style($("#now-playing"), { opacity: up > 0 ? 1 : 0, transform: `translateY(${812 * (1 - up)}px)` });
-  // The camera leans in on the scrubber and the play button. It stays below the two-line caption.
-  const lean = ease.inOut(span(t, 18.8, 19.4)) * (1 - ease.inOut(span(t, 22.4, 23)));
-  camera({ y: 170 * lean, rx: 3 * lean, zoom: lerp(1, 1.18, lean) });
+  // The camera settles from the cheer, then leans in on the scrubber and the play button.
+  const settle = ease.inOut(span(t, 9, 9.6)), lean = ease.inOut(span(t, 11, 11.6)) * (1 - ease.inOut(span(t, 13.6, 14)));
+  camera({ y: -60 * (1 - settle) + 170 * lean, rx: -4 * lean, zoom: lerp(1.22, 1, settle) * lerp(1, 1.18, lean) });
 
   const e = elapsedAt(t);
   style($("#np-scrub"), { "--p": e / episodeLength });
@@ -564,7 +512,7 @@ beat("Back a Beat", 18, 23, (t) => {
 
   // The strip: 74% is where it paused and data-gap is the quiet gap 3.5 seconds before; it scrolls at that rate.
   const strip = $("#waveform"), gap = Number(strip.dataset.gap);
-  const shown = ease.out(span(t, pauseAt + 0.1, pauseAt + 0.4)) * (1 - span(t, 22.5, 22.8));
+  const shown = ease.out(span(t, pauseAt + 0.1, pauseAt + 0.4)) * (1 - span(t, 13.6, 13.9));
   style(strip, { opacity: shown });
   style($("#np-times"), { opacity: 1 - shown });
   const perSecond = (0.74 - gap) / (pausedAt - gapAt);
@@ -573,24 +521,20 @@ beat("Back a Beat", 18, 23, (t) => {
   strip.querySelectorAll(".gap").forEach((bar) => style(bar, { background: `rgba(255, 140, 90, ${0.3 + 0.7 * landed})` }));
 });
 
-// Beat 8: the bookmark. A tap saves the moment and the toast confirms it. A tap on the toast opens the Bookmarks
-// tab, where Casterr writes the note itself.
-const bookmarkAt = 23.45, openAt = 24.45, typing = [25.05, 26.9];
-beat("Bookmark", 23, 28, (t) => {
-  caption("Bookmark a moment. Casterr writes the note, on your iPhone.", t, 23, 28);
-  // The three-line caption needs the phone at its normal place; it moves in on the note while it is written.
-  const close = ease.inOut(span(t, 24.9, 25.5));
-  camera({ y: 255 * close, rx: 3 * close, zoom: lerp(1, 1.2, close) });
+// Beat 4: the bookmark. One tap saves the moment and the toast confirms it. Then Now Playing closes into the
+// Bookmarks tab, where Casterr writes the note itself.
+const bookmarkAt = 14.5, openAt = 15.4, typing = [16, 17.6];
+beat("Bookmark", 14, 18, (t) => {
+  caption("Tap once. Casterr takes the note.", t, 14, 18);
+  const close = ease.inOut(span(t, 15.6, 16.2));
+  camera({ y: 255 * close, rx: -4 * close, zoom: lerp(1, 1.2, close) });
   const button = where($("#np-bookmark"));
   touch(t, button.x + button.w / 2, button.y + button.h / 2, bookmarkAt, bookmarkAt + 0.12);
   const toast = $("#bookmark-toast");
   const toastIn = ease.spring(span(t, bookmarkAt + 0.08, bookmarkAt + 0.6)), toastOut = ease.in(span(t, openAt + 0.1, openAt + 0.35));
   style(toast, { opacity: Math.min(span(t, bookmarkAt + 0.08, bookmarkAt + 0.2), 1 - toastOut), transform: `translateY(${-90 * (1 - toastIn) - 40 * toastOut}px)` });
   cassyHop(toast.querySelector(".cassy"), t, bookmarkAt);
-  const words = where(toast.querySelector(".text"));
-  touch(t, words.x + 60, words.y + words.h / 2, openAt, openAt + 0.1);
 
-  // Opening the bookmark closes Now Playing and switches to the Bookmarks tab.
   if (t >= openAt + 0.1) {
     const down = ease.inOut(span(t, openAt + 0.1, openAt + 0.55));
     style($("#sheet-dim"), { opacity: 1 - down });
@@ -608,43 +552,97 @@ beat("Bookmark", 23, 28, (t) => {
   style(note, { minHeight: `${lerp(22, height, grow)}px` });
 });
 
-// Beat 9: privacy. The phone drops away and three short promises land one at a time.
-beat("Privacy", 28, 30, (t) => {
-  const out = ease.in(span(t, 28, 28.45));
-  style($("#phone"), { opacity: 1 - out });
-  camera({ y: 255 + 420 * out, rx: 3 + 12 * out, zoom: 1.2 - 0.1 * out });
-  if (t >= 30) return;
-  const leave = ease.in(span(t, 29.7, 30));
+// Beat 5: privacy. The phone drops away and three short promises land one on each beat.
+beat("Privacy", 18, 20, (t) => {
+  const out = ease.in(span(t, 18, 18.45));
+  style($("#phone"), { opacity: 1 - span(t, 18, 18.2) });
+  camera({ y: 255 + 420 * out, rx: -4 + 16 * out, zoom: 1.2 - 0.1 * out });
+  if (t >= 20) return;
+  const leave = ease.in(span(t, 19.7, 20));
   style($("#privacy"), { opacity: 1 - leave });
   document.querySelectorAll("#privacy span").forEach((line, i) => {
-    const p = ease.spring(span(t, 28.35 + i * 0.5, 28.95 + i * 0.5));
-    style(line, { opacity: span(t, 28.35 + i * 0.5, 28.5 + i * 0.5), transform: `translateY(${70 * (1 - p)}px)` });
+    const p = ease.spring(span(t, 17.9 + i * 0.5, 18.5 + i * 0.5));
+    style(line, { opacity: span(t, 17.9 + i * 0.5, 18.05 + i * 0.5), transform: `translateY(${70 * (1 - p)}px)` });
   });
 });
 
-// Beat 10: the end card. Icon, name, line and the App Store pill arrive in turn, then hold.
-beat("End card", 30, 33, (t) => {
+// Beat 6: the end card, on the bar line at 20. Icon, name, line and the App Store pill arrive in turn, then hold.
+// Cassy, the icon, winks on the last bar line at 22, a strong hit in the music.
+const winkAt = 22;
+beat("End card", 20, 24, (t) => {
   style($("#endcard"), { opacity: 1 });
   ["#end-icon", "#endcard h1", "#endcard p", "#endcard .store"].forEach((id, i) => {
-    const start = 30.05 + i * 0.22, p = ease.spring(span(t, start, start + 0.6));
+    const start = 20 + i * 0.22, p = ease.spring(span(t, start, start + 0.6));
     style($(id), { opacity: span(t, start, start + 0.15), transform: `translateY(${50 * (1 - p)}px) scale(${lerp(0.9, 1, p)})` });
   });
+  const wink = bump(t, winkAt - 0.05, winkAt + 0.45);
+  style($("#wink"), { opacity: t >= winkAt - 0.02 && t < winkAt + 0.38 ? 1 : 0 });
+  if (wink > 0) style($("#end-icon"), { transform: `rotate(${-5 * wink}deg) scale(${1 + 0.06 * wink})` });
 });
 
+// ---------- Cassy, the guide ----------
+// She is on the stage in every beat before the end card and reacts to it. Her face and her eyes follow the story.
+
+/** Rows of [story time, values], each row merged over the one before it. Values ease between rows; repeat a row to hold. */
+function keyframes(rows) {
+  let last = {};
+  return rows.map(([time, values]) => [time, (last = { ...last, ...values })]);
+}
+/** The eased values of `rows` at time t. */
+function keyed(rows, t) {
+  const i = rows.findIndex(([time]) => time > t);
+  if (i === 0) return rows[0][1];
+  if (i < 0) return rows[rows.length - 1][1];
+  const [[a, from], [b, to]] = [rows[i - 1], rows[i]], p = ease.inOut(span(t, a, b));
+  return Object.fromEntries(Object.keys(to).map((k) => [k, lerp(from[k], to[k], p)]));
+}
+
+/** Her face at story time t, and when it began, for the cheer's hop. */
+function guideFace(t) {
+  const faces = [[0, "worried"], [popAt + 0.3, "idle"], [7, "cheer"], [9, "idle"], [pauseAt, "worried"],
+    [resumeAt + 0.4, "cheer"], [14, "idle"], [18.9, "cheer"]];
+  const [start, face] = faces.filter(([time]) => time <= t).pop();
+  return { face, start };
+}
+/** Where the action is, in stage px, for her eyes. */
+const guideFocus = keyframes([[0, { x: 540, y: 950 }], [2.4, {}], [2.9, { y: 850 }], [3.6, {}], [4, { x: 900 }],
+  [4.4, { x: 540, y: 900 }], [8.9, {}], [9.5, { y: 1350 }], [13.9, {}], [14.4, { y: 1050 }], [15.6, {}],
+  [16.1, { y: 800 }], [17.7, {}], [18.1, { y: 900 }]]);
+/** Small nods, on the things she watches happen. */
+const guideNods = [3.6, ...Object.keys(inboxAges).map(leavesAt), playAt, bookmarkAt, 16, 16.8, 17.9, 18.4];
+
+/** Where she stands: her center, width and tilt in stage px and degrees, and her opacity. She goes where the action
+ * is, jumps into the app for the cheer on an arc, and comes back with headphones. */
+const guidePlan = keyframes([[0, { x: 180, y: 1250, w: 190, rot: -6, o: 0 }], [0.3, { o: 1 }], [2.3, {}],
+  [2.9, { x: 150, y: 1680, w: 200, rot: -10 }], [6.7, {}], [6.9, { o: 1 }], [7.15, { x: 540, y: 1030, w: 70, rot: 0, o: 0 }],
+  [9.2, {}], [9.7, { x: 950, y: 1270, w: 190, rot: 8, o: 1 }], [13.9, {}], [14.5, { x: 150, y: 1700, rot: -8 }], [17.6, {}],
+  [18.1, { x: 540, y: 560, w: 200, rot: 0 }], [19.6, {}], [20, { o: 0 }]]);
+
+function guide(t) {
+  if (t >= 20) return;
+  const at = keyed(guidePlan, t), el = $("#guide"), face = el.querySelector(".cassy");
+  const { face: pose, start } = guideFace(t);
+  for (const name of ["worried", "cheer"]) toggle(face, name, pose === name);
+  toggle(face, "phones", t >= 9.4 && t < 14.3);
+  if (pose === "cheer") cassyHop(face, t, start);
+  const jump = 220 * bump(t, 6.7, 7.15);
+  // She trembles as the badge swells, flinches at the pop and nods at what she watches.
+  const tremble = (t < popAt ? 4 * span(t, 0.2, 1.9) : 0) * Math.sin(t * 80);
+  const flinch = bump(t, popAt, popAt + 0.3), nod = Math.max(...guideNods.map((n) => bump(t, n, n + 0.3)));
+  const h = at.w * 96.72 / 124;
+  style(el, {
+    opacity: at.o, left: `${at.x - at.w / 2 + tremble}px`, top: `${at.y - h / 2 - jump - 0.06 * at.w * nod}px`, width: `${at.w}px`,
+    transform: `rotate(${at.rot}deg) scale(${1 + 0.1 * flinch}, ${1 - 0.18 * flinch})`, transformOrigin: "50% 100%",
+  });
+  const focus = keyed(guideFocus, t), dx = focus.x - at.x, dy = focus.y - at.y, d = Math.hypot(dx, dy) || 1;
+  style(face, { "--look-x": `${(3.5 * dx) / d}px`, "--look-y": `${(3.5 * dy) / d}px` });
+}
+
 // ---------- Cut to the music ----------
-// The beats keep their own times (the story). This table says when each key moment plays in the video, so it lands
-// on a beat of the track: the track is 120 BPM, so every whole second is a beat and every even second starts a bar.
-// Between two moments the story plays at an even speed. Pairs: [story time, video time].
-const cuts = [
-  [0, 0], [popAt, 2], // the badge inflates over the intro and pops on the downbeat where the band comes in
-  [3, 3], [4.6, 4.5], // the split, and the sort into the lanes
-  [7, 7], [8.15, 8], [8.95, 9], // the Inbox, and the two card swipes
-  [11, 11], [12.6, 12.5], // the rule card, and the tap on it
-  [14, 14], [16, 16], [playAt - 0.1, 17], // the cheer, the Queue, and the tap on play
-  [18, 18], [pauseAt, 20], [resumeAt, 21], // Now Playing, and Back a Beat's pause on a downbeat and play a second later
-  [23, 23], [bookmarkAt, 23.5], // the bookmark, and the tap on it
-  [28, 28], [30.05, 30], [33, 34], // privacy, the end card, and the end, on a bar line
-];
+// The track is 120 BPM, so every half second is a beat and every even second starts a bar. The beats are written
+// on that grid, so story time and video time are the same. To retime a stretch, add a [story time, video time]
+// row; between rows the story plays at an even speed.
+const cuts = [[0, 0], [24, 24]];
 /** Maps `x` from column `from` of the cuts table to column `to`, straight between rows. */
 function across(x, from, to) {
   const i = Math.max(1, cuts.findIndex((row) => row[from] >= x));
@@ -677,6 +675,7 @@ async function seek(t) {
   reset();
   const story = Math.min(storyAt(t), storyEnd);
   for (const b of beats) if (story >= b.start) b.draw(story, b);
+  guide(story);
   await frame(); await frame();
 }
 
@@ -689,11 +688,14 @@ const ready = Promise.all([
 /** The whole teaser's music as a 16-bit stereo WAV in base64, for the export. `options` can try another track. */
 const renderAudio = async (options) => wavBase64(await renderMusic(duration, options));
 
-window.teaser = { duration, beats: beats.map(({ name, start }) => ({ name, start: videoAt(start) })), ready, seek, renderAudio };
+/** The phone's opacity after the last seek. The screen layer draws the screen whole, so stage.html fades it. */
+const phone = () => Number($("#phone").style.opacity || 1);
+
+window.teaser = { duration, beats: beats.map(({ name, start }) => ({ name, start: videoAt(start) })), ready, seek, renderAudio, phone };
 
 // ---------- Preview ----------
 // ?screen=queue shows the phone with only that screen, still. A comma list adds parts:
-// ?screen=inbox,rule-card  ?screen=now-playing,waveform,bookmark-toast  ?screen=inbox,inbox-empty&cheer
+// ?screen=now-playing,waveform,bookmark-toast  ?screen=inbox,inbox-empty&cheer
 // &bare shows the screen alone at 402x874; &calibrate also swaps in the store screenshots' content.
 if (params.has("screen")) {
   const root = document.documentElement;
@@ -721,6 +723,7 @@ if (params.has("screen")) {
   fit();
 } else if (params.has("export")) {
   document.documentElement.classList.add("export");
+  if (params.has("layer")) document.documentElement.classList.add(`layer-${params.get("layer")}`);
   seek(0);
 } else {
   const scrub = $("#scrub"), clock = $("#clock"), play = $("#play");

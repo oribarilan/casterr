@@ -27,11 +27,9 @@ const teaserContent = {
     // The top card and the episodes that take the card after it, then the rows under "Also new".
     cards: [
       { id: "card-planet-money", show: "planet-money", showTitle: "Planet Money", title: "Why the price of eggs keeps jumping", date: "5 Dec 2026", length: "24:51", summary: "Bird flu, big buyers and a supply chain with no slack. We follow one carton of eggs from the farm to your fridge, and count who gets paid along the way." },
-      { id: "card-hard-fork", show: "hard-fork", showTitle: "Hard Fork", title: "Can A.I. Help You Get a Second Date?", date: "4 Dec 2026", length: "58:09", summary: "Dating apps are adding A.I. wingmen. We test whether a chatbot can plan a better second date than we can, and what it gets wrong." },
       { id: "card-pod-save-america", show: "pod-save-america", showTitle: "Pod Save America", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40", summary: "The week's biggest fights in Congress, what they mean for next year, and a listener question about the budget deadline." },
     ],
     rows: [
-      { id: "inbox-hard-fork", show: "hard-fork", title: "Can A.I. Help You Get a Second Date?", date: "4 Dec 2026", length: "58:09" },
       { id: "inbox-pod-save-america", show: "pod-save-america", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40" },
       { id: "inbox-crime-junkie", show: "crime-junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "3 Dec 2026", length: "47:12" },
       { id: "inbox-dateline", show: "dateline", title: "The Last Ride Home", date: "2 Dec 2026", length: "1:24:05" },
@@ -55,7 +53,6 @@ const calibrateContent = {
     cards: [{ id: "card-planet-money", show: "planet-money", showTitle: "Planet Money", title: "How Warren Buffett actually got rich", date: "5 Dec 2026", length: "20:18", summary: "Behind the Midwestern aphorisms, and love of Cherry Coke, Warren Buffett was a ruthless capitalist, maybe the most famous one of our age." }],
     rows: [
       { id: "inbox-the-indicator", show: "the-indicator", title: "Is America’s creative class shrinking?", date: "4 Dec 2026", length: "8:57" },
-      { id: "inbox-hard-fork", show: "hard-fork", title: "Can A.I. Help You Get a Second Date?", date: "4 Dec 2026", length: "58:09" },
       { id: "inbox-up-first", show: "up-first", title: "Senators Grill Jensen Huang, AI Threat to Encryption, Strait Of Hormuz", date: "4 Dec 2026", length: "12:14" },
     ],
   },
@@ -98,11 +95,14 @@ function inboxCard(c, i, cards) {
   </div>`;
 }
 
-/** Cassy in a 124 by 96.72 box, as CassyView draws her. Idle face by default; add class "cheer" for her cheer. */
+/**
+ * Cassy in a 124 by 96.72 box, as CassyView draws her. Idle face by default; add class "cheer" for her cheer. The
+ * teaser's guide also uses "worried" and "phones" (headphones), and moves her pupils with --look-x and --look-y.
+ */
 function cassy(id = "", cheer = false) {
   const ink = "var(--on-tangerine)";
   const eye = (cx) => `<circle cx="${cx}" cy="42" r="11" fill="var(--cream)" stroke="${ink}" stroke-width="3"/>
-    <circle cx="${cx}" cy="42.5" r="6.2" fill="${ink}"/><circle cx="${cx + 2.2}" cy="40" r="2" fill="#FFF"/>`;
+    <g class="pupil"><circle cx="${cx}" cy="42.5" r="6.2" fill="${ink}"/><circle cx="${cx + 2.2}" cy="40" r="2" fill="#FFF"/></g>`;
   return `<svg class="cassy${cheer ? " cheer" : ""}"${id ? ` id="${id}"` : ""} viewBox="0 -4 124 96.72" aria-hidden="true">
     <g class="hop" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path class="cheer-only" d="M4 6L7 11M116 6L113 11M12 2L13 6M108 2L107 6" stroke="var(--tangerine)" stroke-width="2.5"/>
@@ -110,7 +110,11 @@ function cassy(id = "", cheer = false) {
       <rect x="8" y="14" width="104" height="66" rx="16" fill="var(--cream)" stroke="${ink}" stroke-width="4"/>
       <rect x="19" y="23" width="82" height="36" rx="9" stroke="${ink}" stroke-width="3"/>
       <path d="M42 80L46 74H74L78 80" stroke="${ink}" stroke-width="2.5" opacity="0.55"/>
-      <g class="idle-only">${eye(42)}${eye(78)}<path d="M52 66Q60 72 68 66" stroke="${ink}" stroke-width="3"/></g>
+      <g class="idle-only">${eye(42)}${eye(78)}<path class="smile" d="M52 66Q60 72 68 66" stroke="${ink}" stroke-width="3"/></g>
+      <g class="worried-only"><path d="M33 30L47 26M87 30L73 26" stroke="${ink}" stroke-width="3"/><ellipse cx="60" cy="68" rx="4.5" ry="5.5" fill="${ink}"/></g>
+      <g class="phones-only"><path d="M6 36C6 -10 114 -10 114 36" stroke="${ink}" stroke-width="5"/>
+        <rect x="0" y="28" width="13" height="28" rx="5" fill="var(--tangerine)" stroke="${ink}" stroke-width="3"/>
+        <rect x="107" y="28" width="13" height="28" rx="5" fill="var(--tangerine)" stroke="${ink}" stroke-width="3"/></g>
       <g class="cheer-only">
         <path d="M33 46Q42 36 51 46M69 46Q78 36 87 46" stroke="${ink}" stroke-width="3.2"/>
         <path d="M48 62Q60 74 72 62Z" fill="${ink}"/>
@@ -149,18 +153,6 @@ function buildScreens(c) {
     <h1 class="large-title">Inbox</h1>
     <div id="day-clock" class="glass">${symbol("clock")}<span id="day-clock-n">Day 1</span></div>
     <div class="list" id="inbox-list">
-      <div id="rule-card"><div class="inner">
-        <div class="section-header">Suggestions</div>
-        <div class="group rule">
-          ${cassy()}
-          <div class="rule-text">
-            <div class="q">Queue new <b>The Daily</b> episodes for you?</div>
-            <div class="why">You play it the day it drops.</div>
-            <div class="actions"><span class="pill-button" id="rule-accept">Queue them</span><span class="round-30">${symbol("ellipsis")}</span></div>
-          </div>
-          <span id="rule-dismiss">${symbol("xmark")}</span>
-        </div>
-      </div></div>
       <div class="inbox-card" id="inbox-card">
         <div class="behind"></div>
         ${ib.cards.map(inboxCard).join("")}

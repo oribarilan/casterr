@@ -8,4 +8,4 @@
 
 ## 2. Publish
 
-- [ ] 2.1 When the listener asks, commit and push to main. Verify: the live page plays the video.
+- [x] 2.1 When the listener asks, commit and push to main. Verify: the live page plays the video.

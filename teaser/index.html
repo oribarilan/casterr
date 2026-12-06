@@ -79,6 +79,12 @@
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 3px 12px rgba(0, 0, 0, 0.4);
     opacity: 0; z-index: 60; pointer-events: none;
   }
+  /* A ring that spreads from the finger when it presses, so every tap is easy to see. */
+  .ripple {
+    position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    border: 3px solid #FFF; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 0 10px rgba(0, 0, 0, 0.25);
+    opacity: 0; z-index: 59; pointer-events: none;
+  }
 
   /* The twin's screens are in twin.css. */
 
@@ -152,6 +158,7 @@
       <div class="statusbar"><span class="time">9:41</span><span class="signal"><i style="height:6px"></i><i style="height:8.3px"></i><i style="height:10.9px"></i><i style="height:13.3px"></i></span><span class="wifi sym" style="--src:url('assets/symbols/wifi.png')"></span><span class="battery"></span></div>
       <div id="screens"></div>
       <div class="home-indicator"></div>
+      <div class="ripple" id="ripple"></div>
       <div class="touch" id="touch"></div>
     </div>
   </div>
@@ -163,6 +170,7 @@
   <span class="beats" id="beat-buttons"></span>
 </div>
 <script src="twin.js"></script>
+<script src="music.js"></script>
 <script>
 "use strict";
 
@@ -229,9 +237,16 @@ function where(el) {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
-/** A touch mark at (x, y) on the screen: it fades in, presses at `down`, releases at `up`, then fades. */
-function touch(t, x, y, down, up) {
-  const shown = Math.min(span(t, down - 0.15, down), 1 - span(t, up + 0.05, up + 0.2));
+/**
+ * A touch mark at (x, y) on the screen: it fades in over `lead` seconds, presses at `down`, releases at `up`, then
+ * fades. A ring spreads from it as it presses.
+ */
+function touch(t, x, y, down, up, lead = 0.15) {
+  const ring = span(t, down, down + 0.5);
+  if (ring > 0 && ring < 1) {
+    style($("#ripple"), { left: `${x}px`, top: `${y}px`, opacity: 0.9 * (1 - ring), transform: `scale(${lerp(0.7, 2.6, ease.out(ring))})` });
+  }
+  const shown = Math.min(span(t, down - lead, down), 1 - span(t, up + 0.05, up + 0.2));
   if (shown <= 0) return;
   const press = Math.min(span(t, down, down + 0.08), 1 - span(t, up, up + 0.1));
   style($("#touch"), { left: `${x}px`, top: `${y}px`, opacity: shown, transform: `scale(${1 - 0.15 * press})` });
@@ -539,9 +554,13 @@ beat("Back a Beat", 18, 23, (t) => {
   text($("#np-elapsed"), clockText(e));
   text($("#np-remaining"), `-${clockText(episodeLength - e)}`);
   toggle($("#np-play"), "paused", t >= pauseAt && t < resumeAt);
+  // The finger comes in early and the button presses in, so the pause and the play are easy to see. The music clicks
+  // and stops on the pause, and clicks and plays on the play.
+  const press = Math.max(bump(t, pauseAt, pauseAt + 0.25), bump(t, resumeAt, resumeAt + 0.25));
+  style($("#np-play"), { transform: `scale(${1 - 0.14 * press})` });
   const play = where($("#np-play"));
-  touch(t, play.x + play.w / 2, play.y + play.h / 2, pauseAt, pauseAt + 0.12);
-  touch(t, play.x + play.w / 2, play.y + play.h / 2, resumeAt, resumeAt + 0.12);
+  touch(t, play.x + play.w / 2, play.y + play.h / 2, pauseAt, pauseAt + 0.15, 0.4);
+  touch(t, play.x + play.w / 2, play.y + play.h / 2, resumeAt, resumeAt + 0.15, 0.4);
 
   // The strip: 74% is where it paused and data-gap is the quiet gap 3.5 seconds before; it scrolls at that rate.
   const strip = $("#waveform"), gap = Number(strip.dataset.gap);
@@ -598,8 +617,8 @@ beat("Privacy", 28, 30, (t) => {
   const leave = ease.in(span(t, 29.7, 30));
   style($("#privacy"), { opacity: 1 - leave });
   document.querySelectorAll("#privacy span").forEach((line, i) => {
-    const p = ease.spring(span(t, 28.35 + i * 0.42, 28.95 + i * 0.42));
-    style(line, { opacity: span(t, 28.35 + i * 0.42, 28.5 + i * 0.42), transform: `translateY(${70 * (1 - p)}px)` });
+    const p = ease.spring(span(t, 28.35 + i * 0.5, 28.95 + i * 0.5));
+    style(line, { opacity: span(t, 28.35 + i * 0.5, 28.5 + i * 0.5), transform: `translateY(${70 * (1 - p)}px)` });
   });
 });
 
@@ -612,12 +631,39 @@ beat("End card", 30, 33, (t) => {
   });
 });
 
+// ---------- Cut to the music ----------
+// The beats keep their own times (the story). This table says when each key moment plays in the video, so it lands
+// on a beat of the track: the track is 120 BPM, so every whole second is a beat and every even second starts a bar.
+// Between two moments the story plays at an even speed. Pairs: [story time, video time].
+const cuts = [
+  [0, 0], [popAt, 2], // the badge inflates over the intro and pops on the downbeat where the band comes in
+  [3, 3], [4.6, 4.5], // the split, and the sort into the lanes
+  [7, 7], [8.15, 8], [8.95, 9], // the Inbox, and the two card swipes
+  [11, 11], [12.6, 12.5], // the rule card, and the tap on it
+  [14, 14], [16, 16], [playAt - 0.1, 17], // the cheer, the Queue, and the tap on play
+  [18, 18], [pauseAt, 20], [resumeAt, 21], // Now Playing, and Back a Beat's pause on a downbeat and play a second later
+  [23, 23], [bookmarkAt, 23.5], // the bookmark, and the tap on it
+  [28, 28], [30.05, 30], [33, 34], // privacy, the end card, and the end, on a bar line
+];
+/** Maps `x` from column `from` of the cuts table to column `to`, straight between rows. */
+function across(x, from, to) {
+  const i = Math.max(1, cuts.findIndex((row) => row[from] >= x));
+  const [a, b] = [cuts[Math.min(i, cuts.length - 1) - 1], cuts[Math.min(i, cuts.length - 1)]];
+  return lerp(a[to], b[to], clamp((x - a[from]) / (b[from] - a[from])));
+}
+const storyAt = (t) => across(t, 1, 0);
+const videoAt = (story) => across(story, 0, 1);
+
+// The music's cut points in the video: a downbeat on the pop, and Now Playing's pause and play.
+music({ pop: videoAt(popAt), stop: videoAt(pauseAt), resume: videoAt(resumeAt) });
+
 // ---------- Timeline ----------
-const duration = Math.max(...beats.map((b) => b.end));
+const storyEnd = Math.max(...beats.map((b) => b.end));
+const duration = cuts[cuts.length - 1][1];
 
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 
-/** Puts the stage in its state for time t. Resolves when the frame is drawn and ready to screenshot. */
+/** Puts the stage in its state for video time t. Resolves when the frame is drawn and ready to screenshot. */
 async function seek(t) {
   // For export, the stage is hidden for one drawn frame first, so Chrome drops its compositing layers and rasters
   // everything fresh at its current scale. Otherwise a layer keeps the raster from an earlier seek, and the same
@@ -629,7 +675,8 @@ async function seek(t) {
     stage.style.display = "";
   }
   reset();
-  for (const b of beats) if (t >= b.start) b.draw(Math.min(t, duration), b);
+  const story = Math.min(storyAt(t), storyEnd);
+  for (const b of beats) if (story >= b.start) b.draw(story, b);
   await frame(); await frame();
 }
 
@@ -639,7 +686,10 @@ const ready = Promise.all([
   ...[...document.images].map((img) => img.decode().catch(() => {})),
 ]).then(() => document.fonts.ready);
 
-window.teaser = { duration, beats: beats.map(({ name, start }) => ({ name, start })), ready, seek };
+/** The whole teaser's music as a 16-bit stereo WAV in base64, for the export. `options` can try another track. */
+const renderAudio = async (options) => wavBase64(await renderMusic(duration, options));
+
+window.teaser = { duration, beats: beats.map(({ name, start }) => ({ name, start: videoAt(start) })), ready, seek, renderAudio };
 
 // ---------- Preview ----------
 // ?screen=queue shows the phone with only that screen, still. A comma list adds parts:
@@ -682,22 +732,41 @@ if (params.has("screen")) {
     const scale = Math.min(window.innerWidth / 1080, room / 1920);
     Object.assign($("#stage").style, { transform: `scale(${scale})`, left: `${(window.innerWidth - 1080 * scale) / 2}px` });
   };
+  // The music is the export's track, rendered once and played from the playhead. While it plays, its clock
+  // moves the picture, so the two stay in step. Browsers start sound only after a click, which play is.
+  let soundtrack = null, speaker = null, voice = null, voiceFrom = 0, voiceAt = 0;
+  ready.then(() => renderMusic(duration)).then((buffer) => (soundtrack = buffer));
+  const startSound = () => {
+    if (!soundtrack) return;
+    speaker ??= new AudioContext();
+    voice = new AudioBufferSourceNode(speaker, { buffer: soundtrack });
+    voice.connect(speaker.destination);
+    voice.start(0, now);
+    [voiceFrom, voiceAt] = [now, speaker.currentTime];
+  };
+  const stopSound = () => { voice?.stop(); voice = null; };
+  const pause = () => { playing = false; play.textContent = "Play"; stopSound(); };
+
   const frame = (stamp) => {
     if (!playing) return;
-    now += (stamp - last) / 1000; last = stamp;
-    if (now >= duration) { now = duration; playing = false; play.textContent = "Play"; }
+    now = voice ? voiceFrom + speaker.currentTime - voiceAt : now + (stamp - last) / 1000;
+    last = stamp;
+    if (now >= duration) { now = duration; pause(); }
     show();
     requestAnimationFrame(frame);
   };
   play.onclick = () => {
-    playing = !playing; play.textContent = playing ? "Pause" : "Play";
-    if (playing) { if (now >= duration) now = 0; last = performance.now(); requestAnimationFrame(frame); }
+    if (playing) return pause();
+    playing = true; play.textContent = "Pause";
+    if (now >= duration) now = 0;
+    startSound();
+    last = performance.now(); requestAnimationFrame(frame);
   };
-  scrub.oninput = () => { now = Number(scrub.value); show(); };
+  scrub.oninput = () => { pause(); now = Number(scrub.value); show(); };
   for (const b of beats) {
     const button = document.createElement("button");
     button.textContent = b.name;
-    button.onclick = () => { now = b.start; show(); };
+    button.onclick = () => { pause(); now = videoAt(b.start); show(); };
     $("#beat-buttons").append(button);
   }
   window.addEventListener("resize", fit);

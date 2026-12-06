@@ -1,5 +1,6 @@
 // Fills teaser/assets/ with what the teaser twin needs but the repository must not hold:
-// the shows' art from Apple's podcast directory, the Mac's rounded system font, the app icon, and SF Symbols as PNGs.
+// the shows' art from Apple's podcast directory, the Mac's rounded system font, the app icon, SF Symbols as PNGs,
+// and the music track.
 // Run from the repository root: swift teaser/assets.swift
 
 import AppKit
@@ -62,6 +63,20 @@ var failures = 0
         }
     } catch {
         print("Art download failed: \(error.localizedDescription)")
+        failures += 1
+    }
+}
+
+/// The music: "Turn This Up a Little Louder!" by Michael Ramir C., from Mixkit, under the Mixkit Stock Music Free
+/// License (https://mixkit.co/license/). The license allows its use in the video, but not the file on its own.
+@MainActor func fetchMusic() async {
+    do {
+        let (data, _) = try await URLSession.shared.data(
+            from: URL(string: "https://assets.mixkit.co/music/1048/1048.mp3")!)
+        try data.write(to: assets.appending(path: "music.mp3"))
+        print("Music: music.mp3")
+    } catch {
+        print("Music download failed: \(error.localizedDescription)")
         failures += 1
     }
 }
@@ -157,4 +172,5 @@ copy("/System/Library/Fonts/SFNSRounded.ttf", as: "SFNSRounded.ttf")
 renderIcon()
 renderSymbols()
 await fetchArt()
+await fetchMusic()
 exit(failures == 0 ? 0 : 1)

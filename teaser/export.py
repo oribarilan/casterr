@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Renders the teaser frame by frame into a silent 1080x1920 MP4.
+"""Renders the teaser frame by frame into a 1080x1920 MP4 with its sound.
 
     teaser/export.py                           the whole teaser at 60 fps
     teaser/export.py --from 7 --to 16 --fps 30 a quick check of one part
 
 Needs Google Chrome, ffmpeg, and Playwright for Python (pip install playwright, no browser download).
-Run `swift teaser/assets.swift` first. The video goes to teaser/out/.
+Run `swift teaser/assets.swift` first. The video goes to teaser/out/, with the music next to it as casterr-teaser.wav.
 """
 
 import argparse
+import base64
 import functools
 import http.server
 import math
@@ -62,12 +63,20 @@ def main():
             if frames <= 0:
                 sys.exit("export.py: nothing to render in that range")
 
+            # The whole track is rendered even for a part, so notes that started before the part ring on.
+            soundtrack = OUT / "casterr-teaser.wav"
+            soundtrack.write_bytes(base64.b64decode(page.evaluate("teaser.renderAudio()")))
+
             whole = args.start == 0 and end == duration and args.fps == 60
             name = "casterr-teaser.mp4" if whole else f"casterr-teaser-{args.start:g}-{end:g}-{args.fps}fps.mp4"
             output = args.output or OUT / name
             ffmpeg = subprocess.Popen(
                 ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(args.fps), "-i", "-",
+                 "-ss", str(args.start), "-t", str(frames / args.fps), "-i", str(soundtrack),
+                 "-map", "0:v", "-map", "1:a",
                  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "slow",
+                 # About -16 LUFS, a common loudness for social video, with peaks kept under -1.5 dB.
+                 "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                  "-movflags", "+faststart", str(output)],
                 stdin=subprocess.PIPE,
             )

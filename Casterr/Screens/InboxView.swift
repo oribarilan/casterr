@@ -31,7 +31,9 @@ struct InboxView: View {
                 }
             }
             Section {
-                ForEach(shown.prefix(1), id: \.key) { episode in
+                // The card's id differs from the rows' ids. With the same id, the List moved the next episode up as
+                // a plain row, then swapped in the card without animation. Now the new card fades in.
+                ForEach(shown.prefix(1), id: \.key.rawValue) { episode in
                     row(
                         episode,
                         card: CardSwipe(

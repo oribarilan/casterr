@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.1
+
+- The next Inbox episode now moves onto the card smoothly after a swipe.
+
 ## 1.0
 
 - Casterr is now on the App Store.

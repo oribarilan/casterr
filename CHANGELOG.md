@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.3
+
+- Unfollow on a show's page now moves smoothly, without a jump.
+
 ## 1.0.2
 
 - While an episode that isn't downloaded waits for its audio, the Queue says Loading and shows a spinner instead of Playing.

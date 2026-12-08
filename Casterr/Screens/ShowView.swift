@@ -259,12 +259,16 @@ struct ShowView: View {
         let loadedProgress = snapshots.compactMapValues { $0.progress > 0 ? $0.progress : nil }
         let loadedQueueTop = Array(((try? await library.playableQueue()) ?? []).prefix(2))
 
-        show = loadedShow
-        episodes = loadedEpisodes
-        places = loadedPlaces
-        moves = loadedMoves
-        progress = loadedProgress
-        queueTop = loadedQueueTop
+        // A reload after a tap, such as Unfollow, lands while the tap's animation still runs. Without an animation
+        // of its own, the List would end that one at once and jump. The first load fills the page without one.
+        withAnimation(episodes.isEmpty || reduceMotion ? nil : .snappy) {
+            show = loadedShow
+            episodes = loadedEpisodes
+            places = loadedPlaces
+            moves = loadedMoves
+            progress = loadedProgress
+            queueTop = loadedQueueTop
+        }
 
         // The share preview's art can come later: nothing on the page moves for it.
         // The header's size, which is usually in memory already.

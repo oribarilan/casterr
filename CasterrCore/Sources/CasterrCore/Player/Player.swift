@@ -10,6 +10,9 @@ public protocol AudioEngine: AnyObject {
     var onFailure: ((any Error) -> Void)? { get set }
     /// Called with the loaded URL and the chapters embedded in its audio file, when it has any.
     var onChapters: ((URL, [Chapter]) -> Void)? { get set }
+    /// Called with true while the engine is told to play but waits for audio data, as a stream does at its start or
+    /// in a stall, and with false once audio flows or it pauses.
+    var onWaiting: ((Bool) -> Void)? { get set }
 
     func load(_ url: URL, at position: TimeInterval)
     func play(rate: Double)
@@ -39,6 +42,10 @@ public final class Player {
     public private(set) var episode: EpisodeInfo?
     public private(set) var show: ShowInfo?
     public private(set) var isPlaying = false
+    /// The engine waits for audio data. Read `isLoading`, which also needs a play.
+    private var isWaiting = false
+    /// Play was pressed, but no audio flows yet: a stream starting or stalled.
+    public var isLoading: Bool { isPlaying && isWaiting }
     public private(set) var position: TimeInterval = 0
     public private(set) var duration: TimeInterval?
     public private(set) var speed: PlaybackSpeed = .normal
@@ -80,6 +87,7 @@ public final class Player {
         engine.onTime = { [weak self] position, duration in self?.timeChanged(position, duration) }
         engine.onEnd = { [weak self] in Task { await self?.episodeEnded() } }
         engine.onFailure = { [weak self] error in self?.failed(error) }
+        engine.onWaiting = { [weak self] waiting in self?.isWaiting = waiting }
         engine.onChapters = { [weak self] url, chapters in
             guard let self, url == self.loadedURL, !chapters.isEmpty else { return }
             self.chapters = chapters

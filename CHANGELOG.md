@@ -2,6 +2,11 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.2
+
+- While an episode that isn't downloaded waits for its audio, the Queue says Loading and shows a spinner instead of Playing.
+- A tap anywhere on the bar at the bottom opens Now Playing, including the show art and the space beside the play button.
+
 ## 1.0.1
 
 - The next Inbox episode now moves onto the card smoothly after a swipe.

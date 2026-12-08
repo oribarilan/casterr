@@ -67,7 +67,7 @@ struct EpisodeRow: View {
     @Environment(\.displayScale) private var scale
     let episode: EpisodeInfo
     let identifier: String
-    /// What the first Queue row is doing: Up next, Playing, or Paused. Orange.
+    /// What the first Queue row is doing: Up next, Playing, Loading, or Paused. Orange.
     var label: String?
     /// Where the episode is, like "Queued" or "Played". Gray. The row adds the move reason and Downloaded.
     var statuses: [String] = []

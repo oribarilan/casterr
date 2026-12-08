@@ -111,13 +111,17 @@ private struct MiniPlayer: View {
 
     var body: some View {
         HStack {
-            ArtworkView(url: player.show?.artworkURL, title: player.show?.title ?? "", size: 34)
+            // The art and the empty space up to the play button open Now Playing too, not only the titles' text.
             Button(action: open) {
-                VStack(alignment: .leading) {
-                    Text(player.episode?.title ?? "").lineLimit(1)
-                    Text(player.show?.title ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack {
+                    ArtworkView(url: player.show?.artworkURL, title: player.show?.title ?? "", size: 34)
+                    VStack(alignment: .leading) {
+                        Text(player.episode?.title ?? "").lineLimit(1)
+                        Text(player.show?.title ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("miniPlayer")

@@ -31,6 +31,40 @@ final class NowPlayingTests: UITestCase {
         snapshot("30 AirPlay Button")
     }
 
+    /// A tap anywhere on the mini player opens Now Playing, even with short titles that leave the bar mostly empty:
+    /// on the art, in the middle, and in the empty spot beside the play button.
+    @MainActor
+    func testMiniPlayerOpensFromAnywhere() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "shared-interview", ofType: "m4a"))
+        app.launchEnvironment = ["SHARED_FIXTURE": fixture, "SHARED_FIXTURE_TITLE": "Hi"]
+        app.launch()
+
+        let play = app.buttons["upNextPlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        play.tap()
+        let pause = app.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        pause.tap()
+        let bar = app.buttons["Play"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let playFrame = bar.frame
+        let points = [
+            ("beside the play button", CGPoint(x: playFrame.minX - 14, y: playFrame.midY)),
+            ("in the middle", CGPoint(x: app.frame.midX, y: playFrame.midY)),
+            ("on the art", CGPoint(x: app.frame.minX + 50, y: playFrame.midY)),
+        ]
+        for (place, point) in points {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+            XCTAssertTrue(
+                app.staticTexts["elapsed"].waitForExistence(timeout: 3), "a tap \(place) didn't open Now Playing")
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(app.staticTexts["elapsed"].waitForNonExistence(timeout: 5))
+        }
+    }
+
     /// Capture: bookmark while playing, add a note from the toast, find it, and export it.
     @MainActor
     func testCapture() throws {

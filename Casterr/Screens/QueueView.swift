@@ -31,7 +31,7 @@ struct QueueView: View {
                     label: state?.caption, move: moves[episode.key], starred: starredShows.contains(episode.showKey),
                     download: model.downloadState(episode), progress: progress[episode.key] ?? 0,
                     art: art[episode.showKey],
-                    captionSymbol: state?.symbol, animateSymbol: state?.caption == "Playing",
+                    captionSymbol: state?.symbol, animateSymbol: state?.symbol != nil,
                     isOpen: openRow == episode.key,
                     toggle: { openRow = openRow == episode.key ? nil : episode.key },
                     actions: actions(episode, upNext: index < 2)
@@ -111,6 +111,7 @@ struct QueueView: View {
     /// The first episode's label: playing, paused, or up next.
     private func firstState(_ episode: EpisodeInfo) -> (caption: String, symbol: String?) {
         guard player.episode?.key == episode.key else { return ("Up next", nil) }
+        if player.isLoading { return ("Loading", "progress.indicator") }
         return player.isPlaying ? ("Playing", "waveform") : ("Paused", nil)
     }
 

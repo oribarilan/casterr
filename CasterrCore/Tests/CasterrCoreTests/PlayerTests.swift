@@ -9,6 +9,7 @@ private final class FakeEngine: AudioEngine {
     var onEnd: (() -> Void)?
     var onFailure: ((any Error) -> Void)?
     var onChapters: ((URL, [Chapter]) -> Void)?
+    var onWaiting: ((Bool) -> Void)?
 
     private(set) var loaded: (url: URL, position: TimeInterval)?
     private(set) var rate: Double?
@@ -74,6 +75,21 @@ struct PlayerTests {
         #expect(h.engine.loaded?.url == h.episodes[1].audioURL)
         #expect(h.engine.loaded?.position == 1390)
         #expect(h.player.isPlaying)
+    }
+
+    /// A stream that waits for data is loading, not playing, until the engine says audio flows. Pausing ends it.
+    @Test func loadingWhileTheEngineWaitsForAudio() async throws {
+        let h = try await Harness()
+        try await h.player.play(h.episodes[0].key)
+        h.engine.onWaiting?(true)
+        #expect(h.player.isLoading)
+        h.engine.onWaiting?(false)
+        #expect(!h.player.isLoading)
+        #expect(h.player.isPlaying)
+
+        h.engine.onWaiting?(true)
+        try await h.player.pause()
+        #expect(!h.player.isLoading)
     }
 
     @Test func downloadedEpisodePlaysFromItsFile() async throws {

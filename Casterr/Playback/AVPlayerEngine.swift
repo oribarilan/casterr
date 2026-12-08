@@ -9,10 +9,12 @@ final class AVPlayerEngine: AudioEngine {
     var onEnd: (() -> Void)?
     var onFailure: ((any Error) -> Void)?
     var onChapters: ((URL, [Chapter]) -> Void)?
+    var onWaiting: ((Bool) -> Void)?
 
     private let player = AVPlayer()
     private var timeObserver: Any?
     private var statusObservation: NSKeyValueObservation?
+    private var waitingObservation: NSKeyValueObservation?
     private var notificationTasks: [Task<Void, Never>] = []
     private var playRequest = 0
     /// Where the latest seek is going, until it lands. Time reports use it meanwhile, so the slider doesn't
@@ -33,6 +35,11 @@ final class AVPlayerEngine: AudioEngine {
             forInterval: CMTime(seconds: 1, preferredTimescale: 10), queue: .main
         ) { [weak self] time in
             MainActor.assumeIsolated { self?.reportTime(time) }
+        }
+        // Told to play, but no audio yet: a stream starting or stalled.
+        waitingObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
+            let waiting = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+            Task { @MainActor in self?.onWaiting?(waiting) }
         }
     }
 

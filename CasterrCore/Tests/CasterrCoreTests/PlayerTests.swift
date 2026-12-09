@@ -3,8 +3,9 @@ import Testing
 
 @testable import CasterrCore
 
+/// Shared with the other player tests.
 @MainActor
-private final class FakeEngine: AudioEngine {
+final class FakeEngine: AudioEngine {
     var onTime: ((TimeInterval, TimeInterval?) -> Void)?
     var onEnd: (() -> Void)?
     var onFailure: ((any Error) -> Void)?
@@ -12,6 +13,7 @@ private final class FakeEngine: AudioEngine {
     var onWaiting: ((Bool) -> Void)?
 
     private(set) var loaded: (url: URL, position: TimeInterval)?
+    private(set) var loads = 0
     private(set) var rate: Double?
     private(set) var seekedTo: TimeInterval?
     var heard: [Loudness] = []
@@ -19,7 +21,10 @@ private final class FakeEngine: AudioEngine {
     /// When set, `pause()` reports this time, as the app's engine reports `currentTime()` on pause.
     var timeOnPause: TimeInterval?
 
-    func load(_ url: URL, at position: TimeInterval) { loaded = (url, position) }
+    func load(_ url: URL, at position: TimeInterval) {
+        loaded = (url, position)
+        loads += 1
+    }
     func play(rate: Double) { self.rate = rate }
     func pause() {
         rate = nil
@@ -35,7 +40,7 @@ private final class FakeEngine: AudioEngine {
 private let show = ShowKey(feedURL: URL(string: "https://example.com/feed")!)!
 
 @MainActor
-private struct Harness {
+struct Harness {
     let library: Library
     let engine = FakeEngine()
     let player: Player

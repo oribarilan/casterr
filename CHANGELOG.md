@@ -2,6 +2,11 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.5
+
+- When you remove the playing episode or mark it played, the next one in your Queue starts, or waits if you had paused.
+- If an episode's audio doesn't come through, for example when your connection drops on cellular, pressing play now tries again instead of staying silent.
+
 ## 1.0.4
 
 - Episodes you add, remove or move in your Inbox and Queue now slide into place without a jump.

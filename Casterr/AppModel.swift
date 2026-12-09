@@ -355,6 +355,8 @@ final class AppModel {
         defer { bump(areas) }
         do {
             try await work()
+            // Played, Remove or Unfollow on the loaded episode: the player moves on, so it stays the first Queue item.
+            if !areas.isDisjoint(with: [.episodes, .follows]) { await player.letGoIfUnqueued() }
             return nil
         } catch {
             return error.localizedDescription

@@ -73,6 +73,8 @@ public final class Player {
     /// Where playing audio paused, kept for Back a Beat. Set only by a pause of playing audio, so a second pause
     /// changes nothing and a late time report can't move it; a seek or another episode clears it.
     private var pausePoint: TimeInterval?
+    /// The loaded audio failed. A failed item never plays again, so the next play loads the audio again.
+    private var audioFailed = false
 
     public init(
         library: Library,
@@ -118,6 +120,10 @@ public final class Player {
     /// Resumes, or starts Queue item 1 when nothing is loaded.
     public func resume() async throws {
         if let episode {
+            if audioFailed {
+                try await saveProgress()
+                guard try await prepare(episode.key) else { return }
+            }
             try await library.recordPlayStart(episode.key)
             if let pausePoint { backABeat(from: pausePoint) }
             engine.play(rate: speed.value)
@@ -265,6 +271,7 @@ public final class Player {
         episode = info
         show = try await library.show(info.showKey)
         errorMessage = nil
+        audioFailed = false
         pausePoint = nil
         position = try await library.progress(of: key)
         lastSavedPosition = position
@@ -298,6 +305,23 @@ public final class Player {
         // Reaching the end always counts as played, even when the duration was never known.
         try? await library.markPlayed(finished.key)
         episode = nil
+        await handOver()
+    }
+
+    /// The listener took the loaded episode out of the Queue (Played, Remove, Unfollow), so it's done, as at its end:
+    /// a playing one hands over to the next Queue episode, and a paused one unloads with nothing started.
+    /// The app calls this after each change to episodes or follows.
+    public func letGoIfUnqueued() async {
+        guard let loaded = episode, (try? await library.place(of: loaded.key)) != .queue else { return }
+        let wasPlaying = isPlaying
+        try? await saveProgress()
+        unload(loaded.key)
+        if wasPlaying { await handOver() }
+    }
+
+    /// After an episode is done: an end-of-episode or end-of-chapter timer stops here, or else the next Queue
+    /// episode starts.
+    private func handOver() async {
         if sleepTimer == .endOfEpisode || sleepTimer == .endOfChapter {
             sleepTimer = nil
             return
@@ -318,10 +342,7 @@ public final class Player {
 
     private func failed(_ error: any Error) {
         isPlaying = false
-        let offline = (error as? URLError)?.code == .notConnectedToInternet
-        errorMessage =
-            offline
-            ? "You're offline, and this one isn't downloaded yet."
-            : "This episode wouldn't play. Its audio may have moved."
+        audioFailed = true
+        errorMessage = PlaybackProblem(error).message
     }
 }

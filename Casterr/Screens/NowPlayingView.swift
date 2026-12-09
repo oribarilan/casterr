@@ -4,6 +4,7 @@ import SwiftUI
 struct NowPlayingView: View {
     @Environment(Player.self) private var player
     @Environment(\.displayScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Closes Now Playing and opens the show page.
     let openShow: (ShowKey) -> Void
     @State private var controlSheet: ControlSheetKind?
@@ -37,14 +38,20 @@ struct NowPlayingView: View {
                 Button {
                     Task { try? await player.togglePlayPause() }
                 } label: {
-                    if player.isPlaying {
-                        // The white circle of the pause symbol, with the mini player's meter in place of its bars.
-                        Circle().fill(.white)
-                            .frame(width: 64, height: 64)
-                            .overlay { PauseMeter(height: 24, base: Color(white: 0.12)) }
-                    } else {
-                        Image(systemName: "play.circle.fill").font(.system(size: 64))
-                    }
+                    // One white circle for both looks, so play and pause cross-fade. Playing, the mini player's meter
+                    // takes the pause bars' place; paused, the triangle is cut out of the circle, as in the symbol.
+                    Circle().fill(.white)
+                        .frame(width: 64, height: 64)
+                        .overlay {
+                            if player.isPlaying {
+                                PauseMeter(height: 24, base: Color(white: 0.12))
+                            } else {
+                                Image(systemName: "play.fill").font(.system(size: 28)).offset(x: 2)
+                                    .blendMode(.destinationOut)
+                            }
+                        }
+                        .compositingGroup()
+                        .animation(reduceMotion ? nil : .snappy, value: player.isPlaying)
                 }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 .accessibilityIdentifier(player.isPlaying ? "pause.circle.fill" : "play.circle.fill")

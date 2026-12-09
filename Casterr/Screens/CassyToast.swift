@@ -19,8 +19,15 @@ extension View {
 
 private struct CassyToast: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Slides down from the top and back, or only fades with Reduce Motion.
     var body: some View {
+        VStack { toast }
+            .animation(reduceMotion ? .default : .snappy, value: model.cassyToast?.id)
+    }
+
+    @ViewBuilder private var toast: some View {
         if let message = model.cassyToast {
             Button {
                 model.cassyToast = nil
@@ -42,6 +49,7 @@ private struct CassyToast: View {
             .buttonStyle(.plain)
             .padding(.horizontal)
             .accessibilityIdentifier("cassyToast")
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .task(id: message.id) {
                 try? await Task.sleep(for: .seconds(5))
                 if model.cassyToast?.id == message.id { model.cassyToast = nil }

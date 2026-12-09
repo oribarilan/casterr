@@ -160,27 +160,40 @@ struct InboxView: View {
     }
 
     private func load() async {
-        let keys = (try? await model.library.inbox()) ?? []
-        items = await model.episodes(keys)
-        swiped.formIntersection(keys)
-        let snapshots = (try? await model.library.snapshots(of: keys)) ?? [:]
-        moves = snapshots.compactMapValues(\.move)
-        progress = snapshots.compactMapValues { $0.progress > 0 ? $0.progress : nil }
-        starredShows = Set(((try? await model.library.subscriptions()) ?? []).filter(\.starred).map(\.showKey))
-        art = (try? await model.library.showArt()) ?? [:]
-        expiry = (try? await model.library.globalExpiry()) ?? .standard
-        daysLeft = (try? await model.library.inboxDaysLeft()) ?? [:]
-        if tip == nil, let first = items.first {
-            tip = CassyTip.once(
-                "inboxCardSwipe", target: "inboxRow.\(first.key.rawValue)",
-                text: "Swipe right to queue an episode, or left to remove it.")
-        }
+        let library = model.library
+        let keys = (try? await library.inbox()) ?? []
+        let loadedItems = await model.episodes(keys)
+        let snapshots = (try? await library.snapshots(of: keys)) ?? [:]
+        let loadedStarred = Set(((try? await library.subscriptions()) ?? []).filter(\.starred).map(\.showKey))
+        let loadedArt = (try? await library.showArt()) ?? [:]
+        let loadedExpiry = (try? await library.globalExpiry()) ?? .standard
+        let loadedDaysLeft = (try? await library.inboxDaysLeft()) ?? [:]
         var loadedCards: [(card: RuleCard, title: String)] = []
-        for card in (try? await model.library.ruleCards()) ?? [] {
-            loadedCards.append((card, (try? await model.library.show(card.show))?.title ?? "This show"))
+        for card in (try? await library.ruleCards()) ?? [] {
+            loadedCards.append((card, (try? await library.show(card.show))?.title ?? "This show"))
         }
-        cards = loadedCards
-        loaded = true
+        // A reload after a tap, such as Remove in a row's line, lands while the tap's animation still runs. Without
+        // an animation of its own, the List would end that one at once and jump. The first load fills the page
+        // without one.
+        withAnimation(loaded && !reduceMotion ? .snappy : nil) {
+            items = loadedItems
+            swiped.formIntersection(keys)
+            moves = snapshots.compactMapValues(\.move)
+            progress = snapshots.compactMapValues { $0.progress > 0 ? $0.progress : nil }
+            starredShows = loadedStarred
+            art = loadedArt
+            expiry = loadedExpiry
+            daysLeft = loadedDaysLeft
+            cards = loadedCards
+            loaded = true
+        }
+        if tip == nil, let first = items.first {
+            withAnimation(reduceMotion ? nil : .default) {
+                tip = CassyTip.once(
+                    "inboxCardSwipe", target: "inboxRow.\(first.key.rawValue)",
+                    text: "Swipe right to queue an episode, or left to remove it.")
+            }
+        }
     }
 }
 

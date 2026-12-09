@@ -16,6 +16,7 @@ struct QueueView: View {
     /// The row whose action line is open.
     @State private var openRow: EpisodeKey?
     @State private var loaded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         List {
@@ -103,9 +104,13 @@ struct QueueView: View {
             ]
     }
 
+    /// The row leaves at once, with an animation, then the save runs.
     private func remove(_ episode: EpisodeInfo) {
-        items.removeAll { $0.key == episode.key }
-        Task { await model.change(.episodes) { try await model.library.removeFromQueue(episode.key) } }
+        // Changed from a task, as in the Inbox: a change made in the row's own button skips its animation.
+        Task {
+            withAnimation(reduceMotion ? nil : .snappy) { items.removeAll { $0.key == episode.key } }
+            await model.change(.episodes) { try await model.library.removeFromQueue(episode.key) }
+        }
     }
 
     /// The first episode's label: playing, paused, or up next.
@@ -124,16 +129,26 @@ struct QueueView: View {
     }
 
     private func load() async {
-        let keys = (try? await model.library.playableQueue()) ?? []
-        items = await model.episodes(keys)
-        art = (try? await model.library.showArt()) ?? [:]
-        let snapshots = (try? await model.library.snapshots(of: keys)) ?? [:]
-        moves = snapshots.compactMapValues(\.move)
-        progress = snapshots.compactMapValues { $0.progress > 0 ? $0.progress : nil }
-        starredShows = Set(((try? await model.library.subscriptions()) ?? []).filter(\.starred).map(\.showKey))
-        inboxEpisodes = (try? await model.library.inboxCount()) ?? 0
-        inboxCount = inboxEpisodes + ((try? await model.library.ruleCards().count) ?? 0)
-        loaded = true
+        let library = model.library
+        let keys = (try? await library.playableQueue()) ?? []
+        let loadedItems = await model.episodes(keys)
+        let loadedArt = (try? await library.showArt()) ?? [:]
+        let snapshots = (try? await library.snapshots(of: keys)) ?? [:]
+        let loadedStarred = Set(((try? await library.subscriptions()) ?? []).filter(\.starred).map(\.showKey))
+        let loadedInbox = (try? await library.inboxCount()) ?? 0
+        let loadedCards = (try? await library.ruleCards().count) ?? 0
+        // A reload after a tap, such as Play Next, lands while the tap's animation still runs. Without an animation
+        // of its own, the List would end that one at once and jump. The first load fills the page without one.
+        withAnimation(loaded && !reduceMotion ? .snappy : nil) {
+            items = loadedItems
+            art = loadedArt
+            moves = snapshots.compactMapValues(\.move)
+            progress = snapshots.compactMapValues { $0.progress > 0 ? $0.progress : nil }
+            starredShows = loadedStarred
+            inboxEpisodes = loadedInbox
+            inboxCount = loadedInbox + loadedCards
+            loaded = true
+        }
     }
 }
 

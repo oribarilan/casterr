@@ -20,8 +20,15 @@ extension View {
 
 private struct BookmarkToast: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Slides down from the top and back, or only fades with Reduce Motion.
     var body: some View {
+        VStack { toast }
+            .animation(reduceMotion ? .default : .snappy, value: model.lastBookmark?.id)
+    }
+
+    @ViewBuilder private var toast: some View {
         if let bookmark = model.lastBookmark {
             HStack {
                 Button {
@@ -41,6 +48,7 @@ private struct BookmarkToast: View {
             .padding()
             .glassEffect(in: .rect(cornerRadius: 16))
             .padding(.horizontal)
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .task(id: bookmark.id) {
                 try? await Task.sleep(for: .seconds(4))
                 if model.lastBookmark == bookmark { model.lastBookmark = nil }

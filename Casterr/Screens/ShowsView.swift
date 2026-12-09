@@ -18,6 +18,7 @@ struct ShowsView: View {
     @State private var unfollowing: Row?
     /// How many of that show's episodes are queued, read when Unfollow is chosen.
     @State private var unfollowQueued = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Your shows that match the search: every word in the title or author.
     private var matching: [Row] {
@@ -32,14 +33,13 @@ struct ShowsView: View {
                 ContentUnavailableView.search(text: query)
             } else {
                 ScrollView {
-                    // Starred shows get their own section, except while searching or when none is starred.
+                    // Starred shows get their own section, except while searching or when none is starred. The
+                    // same two grids in both cases, so the first star moves one tile instead of redrawing them all.
                     let starred = query.isEmpty ? matching.filter(\.starred) : []
-                    if starred.isEmpty {
-                        grid(matching)
-                    } else {
-                        section("Starred", starred)
-                        section("More Shows", matching.filter { !$0.starred })
-                    }
+                    section(starred.isEmpty ? nil : "Starred", starred)
+                    section(
+                        starred.isEmpty ? nil : "More Shows", query.isEmpty ? matching.filter { !$0.starred } : matching
+                    )
                 }
                 .background(Color(.systemGroupedBackground))
             }
@@ -138,14 +138,17 @@ struct ShowsView: View {
         }
     }
 
-    @ViewBuilder private func section(_ title: String, _ rows: [Row]) -> some View {
+    /// A grid of tiles under a heading, or with no heading when `title` is nil.
+    @ViewBuilder private func section(_ title: String?, _ rows: [Row]) -> some View {
         if !rows.isEmpty {
-            Text(title)
-                .font(.title3.weight(.bold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
+            if let title {
+                Text(title)
+                    .font(.title3.weight(.bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+                    .accessibilityAddTraits(.isHeader)
+            }
             grid(rows)
         }
     }
@@ -164,15 +167,20 @@ struct ShowsView: View {
                     starred: subscription.starred,
                     failing: show?.lastRefreshError != nil, info: show, feedURL: subscription.feedURL))
         }
-        shows = loaded.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        loaded.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         // Files shared to Casterr follow the shows you subscribe to, once there's at least one.
         if let shared = try? await library.show(.shared), !((try? await library.episodes(of: .shared)) ?? []).isEmpty {
-            shows.append(
+            loaded.append(
                 Row(
                     key: .shared, title: shared.title, author: nil, artworkURL: shared.artworkURL,
                     starred: false, failing: false, info: nil, feedURL: nil))
         }
-        self.loaded = true
+        // A reload after Star or Unfollow lands while the tile still moves. Without an animation of its own, it would
+        // end that move at once. The first load fills the page without one.
+        withAnimation(self.loaded && !reduceMotion ? .snappy : nil) {
+            shows = loaded
+            self.loaded = true
+        }
     }
 
     private func importOPML(_ result: Result<URL, any Error>) async {

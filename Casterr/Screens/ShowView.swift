@@ -20,6 +20,8 @@ struct ShowView: View {
     @State private var moves: [EpisodeKey: LastMove] = [:]
     @State private var subscription: SubscriptionInfo?
     @State private var globalExpiry: InboxExpiry = .standard
+    /// The follow settings have loaded once, so later loads animate.
+    @State private var followLoaded = false
     @State private var confirmingUnfollow = false
     /// How many of the show's episodes are queued, read when Following is tapped.
     @State private var queuedCount = 0
@@ -242,8 +244,12 @@ struct ShowView: View {
         let library = model.library
         let loadedSubscription = try? await library.subscriptions().first { $0.showKey == showKey }
         let loadedExpiry = (try? await library.globalExpiry()) ?? .standard
-        subscription = loadedSubscription
-        globalExpiry = loadedExpiry
+        // As in `loadEpisodes`: animated after the first load, so it doesn't cut a tap's animation short.
+        withAnimation(followLoaded && !reduceMotion ? .snappy : nil) {
+            subscription = loadedSubscription
+            globalExpiry = loadedExpiry
+            followLoaded = true
+        }
     }
 
     /// Reads the show and its episodes first and sets them together, so the list appears whole instead of filling in.
@@ -496,7 +502,8 @@ struct ShowView: View {
     /// Adds the next batch of older episodes below the ones already shown.
     private func showOlder(_ shown: Binding<Int>) -> some View {
         Button("Show older episodes") {
-            withAnimation { shown.wrappedValue += Self.batch }
+            // From a task: a change made in the row's own button adds the rows without their animation.
+            Task { withAnimation(reduceMotion ? nil : .default) { shown.wrappedValue += Self.batch } }
         }
         .foregroundStyle(Color.accentColor)
         .accessibilityIdentifier("showOlder")

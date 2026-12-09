@@ -2,6 +2,15 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.4
+
+- Episodes you add, remove or move in your Inbox and Queue now slide into place without a jump.
+- Starring or unfollowing a show on the Shows tab moves its tile smoothly.
+- On a show's page, Show older episodes slides the older episodes in.
+- The play button in Now Playing fades between play and pause.
+- Cassy's messages and the bookmark message slide in and out instead of popping.
+- In Find Shows, typing after a search with no results no longer flashes Cassy on each letter.
+
 ## 1.0.3
 
 - Unfollow on a show's page now moves smoothly, without a jump.

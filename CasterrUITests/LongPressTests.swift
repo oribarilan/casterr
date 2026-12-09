@@ -49,6 +49,10 @@ final class LongPressTests: UITestCase {
         app.buttons["Planet Money, NPR"].tap()
         let episode = app.buttons.matching(identifier: "episode").element(boundBy: 2)
         XCTAssertTrue(episode.waitForExistence(timeout: 5))
+        // Scroll a little: the row starts under the floating up-next bar, which would take the press.
+        let list = app.collectionViews.firstMatch
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            .press(forDuration: 0, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
         episode.press(forDuration: 1.2)
         assertMenu(["Play", "Play Next", "Add to Queue", "Played", "Share"])
         snapshot("22 Show Page Row Menu")

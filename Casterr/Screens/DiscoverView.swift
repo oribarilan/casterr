@@ -50,7 +50,9 @@ struct DiscoverView: View {
 
     var body: some View {
         Group {
-            if loading && results.isEmpty {
+            // Only before the first answer: after "No shows found.", that line stays while the next search runs,
+            // instead of the list giving way to Cassy on each letter typed.
+            if loading && results.isEmpty && message == nil {
                 VStack(spacing: 10) {
                     CassyView(job: .loading, size: 150)
                     Text("Flipping through the shelves…").foregroundStyle(.secondary)

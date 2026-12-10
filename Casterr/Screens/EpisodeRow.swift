@@ -346,3 +346,92 @@ private struct PopIn: ViewModifier {
             }
     }
 }
+
+#if DEBUG
+    #Preview("First Queue row") {
+        let art = PreviewData.art
+        List {
+            EpisodeRow(episode: PreviewData.episode(), identifier: "", label: "Up next", art: art)
+            EpisodeRow(
+                episode: PreviewData.episode(), identifier: "", label: "Playing", progress: 600, art: art,
+                captionSymbol: "waveform", animateSymbol: true)
+            EpisodeRow(
+                episode: PreviewData.episode(), identifier: "", label: "Loading", art: art,
+                captionSymbol: "progress.indicator", animateSymbol: true)
+            EpisodeRow(episode: PreviewData.episode(), identifier: "", label: "Paused", progress: 1500, art: art)
+        }
+        .previewEnvironment()
+    }
+
+    #Preview("Status lines") {
+        let art = PreviewData.art
+        List {
+            EpisodeRow(
+                episode: PreviewData.episode("Starred and downloaded"), identifier: "", statuses: ["Auto-queued"],
+                starred: true, download: .downloaded, art: art)
+            EpisodeRow(
+                episode: PreviewData.episode("Waiting in the Inbox"), identifier: "", statuses: ["In Inbox"], art: art,
+                metaNote: "removed in 2 days")
+            EpisodeRow(
+                episode: PreviewData.episode("Downloading"), identifier: "", download: .downloading(0.45), art: art)
+            EpisodeRow(
+                episode: PreviewData.episode("Download with no size"), identifier: "", download: .downloading(nil),
+                art: art)
+            EpisodeRow(episode: PreviewData.episode("On cellular"), identifier: "", download: .waiting, art: art)
+            EpisodeRow(
+                episode: PreviewData.episode("Already heard"), identifier: "", statuses: ["Played"], played: true,
+                art: art)
+            EpisodeRow(episode: PreviewData.episode(PreviewData.longTitle), identifier: "", art: nil)
+        }
+        .previewEnvironment()
+    }
+
+    /// Tap a row to open its line and watch the buttons fan in.
+    #Preview("Action line") {
+        @Previewable @State var open: Int? = 0
+        List {
+            ForEach(0..<3) { index in
+                EpisodeRow(
+                    episode: PreviewData.episode("Episode \(index + 1)"), identifier: "", art: PreviewData.art,
+                    isOpen: open == index, toggle: { open = open == index ? nil : index },
+                    actions: [
+                        RowAction(title: "Play Next", symbol: "text.line.first.and.arrowtriangle.forward"),
+                        RowAction(title: "Played", symbol: "checkmark.circle"),
+                        .share,
+                        RowAction(title: "Show", symbol: "square.stack"),
+                        RowAction(title: "Remove", symbol: "minus.circle", destructive: true),
+                    ])
+            }
+        }
+        .previewEnvironment()
+    }
+
+    #Preview("Inbox card") {
+        let card = CardSwipe(queue: {}, remove: {}, more: true)
+        List {
+            EpisodeRow(episode: PreviewData.episode(), identifier: "", art: PreviewData.art, card: card)
+                .listRowSeparator(.hidden)
+            EpisodeRow(
+                episode: PreviewData.episode(PreviewData.longTitle, summary: nil), identifier: "",
+                art: PreviewData.art, card: CardSwipe(queue: {}, remove: {})
+            )
+            .listRowSeparator(.hidden)
+        }
+        .listStyle(.plain)
+        .previewEnvironment()
+    }
+
+    #Preview("Largest text, dark") {
+        List {
+            EpisodeRow(
+                episode: PreviewData.episode(), identifier: "", label: "Up next", statuses: ["Auto-queued"],
+                starred: true, download: .waiting, progress: 600, art: PreviewData.art)
+            EpisodeRow(
+                episode: PreviewData.episode(), identifier: "", art: PreviewData.art,
+                card: CardSwipe(queue: {}, remove: {}, more: true))
+        }
+        .dynamicTypeSize(.accessibility3)
+        .preferredColorScheme(.dark)
+        .previewEnvironment()
+    }
+#endif

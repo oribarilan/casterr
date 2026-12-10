@@ -31,3 +31,26 @@ extension InboxExpiry {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Empty Queue") {
+        CassyEmptyState(
+            job: .idle, title: "Your Queue is empty, but 3 new episodes are waiting.",
+            message: "Silence. Lovely, but let's fix that."
+        ) {
+            Button("Open Inbox") {}.filledButton()
+        }
+        .previewEnvironment()
+    }
+
+    #Preview("Error, long copy, largest text") {
+        CassyEmptyState(
+            job: .error, title: "Something went wrong while I looked for shows.",
+            message: "Check your connection, then pull down to try again. I'll keep your place."
+        ) {
+            Button("Try Again") {}.filledButton()
+        }
+        .dynamicTypeSize(.accessibility3)
+        .previewEnvironment()
+    }
+#endif

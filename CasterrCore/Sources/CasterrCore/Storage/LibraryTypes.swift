@@ -76,4 +76,19 @@ public struct EpisodeInfo: Equatable, Sendable {
     public var webPage: URL?
     /// The file size the feed lists, often missing or wrong.
     public var byteLength: Int64?
+
+    public init(
+        key: EpisodeKey, showKey: ShowKey, title: String, audioURL: URL, publishDate: Date? = nil,
+        duration: TimeInterval? = nil, summary: String? = nil, webPage: URL? = nil, byteLength: Int64? = nil
+    ) {
+        self.key = key
+        self.showKey = showKey
+        self.title = title
+        self.audioURL = audioURL
+        self.publishDate = publishDate
+        self.duration = duration
+        self.summary = summary
+        self.webPage = webPage
+        self.byteLength = byteLength
+    }
 }

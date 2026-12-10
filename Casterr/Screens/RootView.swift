@@ -190,3 +190,19 @@ extension TimeInterval {
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 }
+
+#if DEBUG
+    #Preview("Up next bar") {
+        VStack(spacing: 16) {
+            UpNextBar(upNext: UpNext(episode: PreviewData.episode(), showTitle: "Planet Money", artworkURL: nil))
+            UpNextBar(
+                upNext: UpNext(
+                    episode: PreviewData.episode(PreviewData.longTitle), showTitle: "Planet Money", artworkURL: nil))
+            UpNextBar(upNext: UpNext(episode: PreviewData.episode("Hi"), showTitle: "Hi", artworkURL: nil))
+        }
+        .padding(.vertical, 10)
+        .glassEffect(in: .capsule)
+        .padding()
+        .previewEnvironment()
+    }
+#endif

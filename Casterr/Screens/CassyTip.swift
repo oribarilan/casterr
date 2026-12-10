@@ -165,3 +165,31 @@ private struct TipShape: Shape {
         }
     }
 }
+
+#if DEBUG
+    /// A tip under a control at the top, and one above a control near the bottom.
+    #Preview("Tips") {
+        @Previewable @State var tip: CassyTip? = CassyTip(
+            id: "preview", target: "top", text: "Swipe right to queue it, or left to remove it.")
+        VStack {
+            Button("Top control") {}.cassyTipTarget("top")
+            Spacer()
+            HStack {
+                Button("Show the top tip") {
+                    tip = CassyTip(id: "preview", target: "top", text: "Swipe right to queue it, or left to remove it.")
+                }
+                Button("Show the bottom tip") {
+                    tip = CassyTip(
+                        id: "preview", target: "bottom",
+                        text: "Double press your AirPods to bookmark the moment. Triple press skips back 15.")
+                }
+            }
+            .buttonStyle(.bordered)
+            Spacer()
+            Button("Bottom control") {}.cassyTipTarget("bottom")
+        }
+        .padding()
+        .cassyTips($tip)
+        .previewEnvironment()
+    }
+#endif

@@ -57,3 +57,32 @@ private struct CassyToast: View {
         }
     }
 }
+
+#if DEBUG
+    /// Tap a button to send a message; a second tap replaces it, as a new message does in the app.
+    #Preview("Cassy's toasts") {
+        let model = PreviewData.model
+        VStack(spacing: 12) {
+            Button("Success") { model.cassyToast = CassyMessage(job: .success, text: "I learned some new tricks.") }
+            Button("With an action") {
+                model.cassyToast = CassyMessage(
+                    job: .asleep, text: "That's the lot. Want me to check for new episodes?", actionTitle: "Check Now")
+            }
+            Button("Error") {
+                model.cassyToast = CassyMessage(
+                    job: .error, text: "The connection dropped before the audio came. Press play to try again.")
+            }
+            Button("Long, with an action") {
+                model.cassyToast = CassyMessage(
+                    job: .loading,
+                    text: "Downloading on cellular. This one takes about 48 MB, so I'll let you know when it's done.",
+                    actionTitle: "Stop")
+            }
+            Button("Close") { model.cassyToast = nil }
+        }
+        .buttonStyle(.bordered)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cassyToast()
+        .previewEnvironment()
+    }
+#endif

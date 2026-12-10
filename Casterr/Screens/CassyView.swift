@@ -390,3 +390,30 @@ private struct CassyDrawing {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Every job") {
+        LazyVGrid(columns: [GridItem(), GridItem()], spacing: 24) {
+            ForEach(CassyJob.allCases, id: \.self) { job in
+                VStack {
+                    CassyView(job: job)
+                    Text(job.rawValue).font(.caption.monospaced())
+                }
+            }
+        }
+        .padding()
+    }
+
+    #Preview("Sizes, light and dark") {
+        HStack(alignment: .bottom, spacing: 20) {
+            CassyView(job: .success, size: 36)
+            CassyView(job: .success, size: 44)
+            CassyView(job: .idle, size: 120)
+            CassyView(job: .loading, size: 150)
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+        .background(.background)
+        .environment(\.colorScheme, .dark)
+    }
+#endif

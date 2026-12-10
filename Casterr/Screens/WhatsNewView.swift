@@ -21,3 +21,10 @@ struct WhatsNewView: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("What's New") {
+        WhatsNewView(releases: Array(AppModel.changelog.releases.prefix(4)))
+            .previewEnvironment()
+    }
+#endif

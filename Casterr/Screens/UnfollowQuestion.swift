@@ -35,3 +35,19 @@ extension AppModel {
         try await feeds.unsubscribe(show, removingQueued: removingQueued, keeping: player.episode?.key)
     }
 }
+
+#if DEBUG
+    #Preview("Unfollow question") {
+        @Previewable @State var queued: Int?
+        VStack(spacing: 12) {
+            ForEach([0, 1, 3], id: \.self) { count in
+                Button("Unfollow with \(count) queued") { queued = count }
+            }
+        }
+        .buttonStyle(.bordered)
+        .unfollowQuestion(
+            isPresented: Binding(get: { queued != nil }, set: { if !$0 { queued = nil } }), queued: queued ?? 0
+        ) { _ in }
+        .previewEnvironment()
+    }
+#endif

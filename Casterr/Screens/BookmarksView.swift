@@ -311,3 +311,17 @@ private struct MarkdownExport: Transferable {
         .suggestedFileName { BookmarkMarkdown.fileName(episodes: $0.episodes) }
     }
 }
+
+#if DEBUG
+    #Preview("Bookmark toast") {
+        let model = PreviewData.model
+        VStack(spacing: 12) {
+            Button("Bookmark") { model.lastBookmark = RecentBookmark(id: UUID(), position: .random(in: 60...4000)) }
+            Button("Close") { model.lastBookmark = nil }
+        }
+        .buttonStyle(.bordered)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .bookmarkToast()
+        .previewEnvironment()
+    }
+#endif

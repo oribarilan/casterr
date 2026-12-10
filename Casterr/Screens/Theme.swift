@@ -170,3 +170,50 @@ private struct Spin: ViewModifier {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Artwork without art") {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .bottom) {
+                ArtworkView(url: nil, title: "Planet Money", size: 34)
+                ArtworkView(url: nil, title: "Planet Money", size: 52)
+                ArtworkView(url: nil, title: "Planet Money", size: 88)
+            }
+            HStack(alignment: .bottom) {
+                ArtworkView(url: nil, title: "99% Invisible", size: 52)
+                ArtworkView(url: nil, title: "ängel", size: 52)
+                ArtworkView(url: nil, title: "שלום", size: 52)
+                ArtworkView(url: nil, title: "", size: 52)
+            }
+            // An address that never answers: a shimmer until it fails, then the letter.
+            ArtworkView(url: URL(string: "https://example.invalid/art.jpg"), title: "Unreachable", size: 88)
+        }
+        .padding()
+    }
+
+    #Preview("Placeholder bars") {
+        HStack(spacing: 12) {
+            PlaceholderBar(width: 52, height: 52)
+            VStack(alignment: .leading, spacing: 8) {
+                PlaceholderBar(width: 80)
+                PlaceholderBar()
+                PlaceholderBar(width: 140)
+            }
+        }
+        .padding()
+    }
+
+    #Preview("Spin") {
+        @Previewable @State var trigger = 0
+        VStack(spacing: 30) {
+            HStack(spacing: 30) {
+                Image(systemName: "star.fill").font(.largeTitle).foregroundStyle(.tint)
+                    .spin(from: .degrees(-144), trigger: trigger)
+                Image(systemName: "plus").font(.largeTitle).foregroundStyle(.tint)
+                    .spin(from: .degrees(-90), trigger: trigger)
+            }
+            Button("Spin") { trigger += 1 }.filledButton()
+        }
+        .previewEnvironment()
+    }
+#endif

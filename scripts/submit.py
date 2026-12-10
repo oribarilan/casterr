@@ -24,7 +24,9 @@ API = "https://api.appstoreconnect.apple.com"
 # States in which Apple lets a version be edited and submitted.
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
 # States that mean a version reached the App Store at some point.
-RELEASED = {"READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION", "DEVELOPER_REMOVED_FROM_SALE", "REMOVED_FROM_SALE"}
+# appVersionState says READY_FOR_DISTRIBUTION where the older appStoreState said READY_FOR_SALE.
+RELEASED = {"READY_FOR_SALE", "READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION", "DEVELOPER_REMOVED_FROM_SALE",
+            "REMOVED_FROM_SALE"}
 PROCESSING_LIMIT = 60 * 60
 
 
@@ -62,14 +64,16 @@ def bundle_id():
     return f"{prefix.group(1)}.Casterr"
 
 
-def whats_new(version):
-    """The lines of the version's CHANGELOG.md section, without their dashes."""
+def whats_new(version, since):
+    """The lines of the CHANGELOG.md sections from the version down to, not including, the released one, without their
+    dashes, so listeners on the App Store version hear about every version they skipped."""
     lines, inside = [], False
     for line in (ROOT / "CHANGELOG.md").read_text().splitlines():
         if line.startswith("## "):
-            if inside:
+            heading = line[3:].strip()
+            if heading == since:
                 break
-            inside = line[3:].strip() == version
+            inside = inside or heading == version
         elif inside and line.startswith("- "):
             lines.append(line[2:].strip())
     if not lines:
@@ -80,6 +84,12 @@ def whats_new(version):
 def state(version):
     attributes = version["attributes"]
     return attributes.get("appVersionState") or attributes.get("appStoreState")
+
+
+def released(existing):
+    """The newest version that reached the App Store, or None before the first release."""
+    shipped = [c["attributes"]["versionString"] for c in existing if state(c) in RELEASED]
+    return max(shipped, key=lambda v: [int(part) for part in v.split(".")], default=None)
 
 
 def find_app():
@@ -169,8 +179,9 @@ def check(version):
     print(f"App {bundle_id()}: {app}")
     for candidate in existing:
         print(f"  App Store version {candidate['attributes']['versionString']}: {state(candidate)}")
-    first = not any(state(candidate) in RELEASED for candidate in existing)
-    print("What's New: none, because this is the first release" if first else f"What's New:\n{whats_new(version)}")
+    since = released(existing)
+    print(f"What's New since {since}:\n{whats_new(version, since)}" if since else
+          "What's New: none, because this is the first release")
     latest = call("GET", f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=1")["data"]
     if latest:
         print(f"Latest build: {latest[0]['attributes']['version']}, {latest[0]['attributes']['processingState']}")
@@ -185,8 +196,8 @@ def main():
         return
     app = find_app()
     existing = versions(app)
-    first = not any(state(candidate) in RELEASED for candidate in existing)
-    text = None if first else whats_new(version)
+    since = released(existing)
+    text = whats_new(version, since) if since else None
     build_id = wait_for_build(app, version, build)
     version_id = editable_version(app, version, existing)
     call("PATCH", f"/v1/appStoreVersions/{version_id}/relationships/build",

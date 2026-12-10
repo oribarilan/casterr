@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: 3D production
-A second production SHALL play the teaser's storyboard, timing and music in a three.js scene. The phone screen SHALL be a glowing slab on a dark stage, filmed by a moving camera with depth of field, bloom, grain and a vignette, and the display's pixels SHALL show in close-ups. The captions and the full-frame scenes SHALL float above the screen in light text. The 2D teaser SHALL stay as it is.
+A second production SHALL remix the teaser in a three.js scene, on the same timing and music. It MAY place Cassy and the camera where they suit the stage. The phone screen SHALL be a glowing slab on a dark stage, filmed by a moving camera with depth of field, bloom, grain and a vignette, and the display's pixels SHALL show in close-ups. The captions and the full-frame scenes SHALL float above the screen in light text. The 2D teaser SHALL stay as it is.
 
 #### Scenario: Same cuts
 - **WHEN** a scene change or a key action plays in the 3D teaser
@@ -13,7 +13,11 @@ A second production SHALL play the teaser's storyboard, timing and music in a th
 
 #### Scenario: Captions in the air
 - **WHEN** a caption shows in the 3D teaser
-- **THEN** it floats above the screen in light text, and the hook, the split, the privacy lines and the end card play on that same layer
+- **THEN** it floats above the screen in light text, and the hook, the privacy lines and the end card play on that same layer
+
+#### Scenario: Cassy on the stage
+- **WHEN** a beat with the phone plays in the 3D teaser
+- **THEN** Cassy stands under the caption, behind the screen, and reacts as she does in the 2D teaser
 
 #### Scenario: 2D unchanged
 - **WHEN** the 2D export runs after this change

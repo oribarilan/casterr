@@ -124,19 +124,15 @@
 #np-art { position: absolute; left: 61px; top: 100px; width: 280px; height: 280px; border-radius: 64.4px; object-fit: cover; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35); }
 #np-title { position: absolute; left: 16px; right: 16px; top: 403px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 800; }
 #np-show { position: absolute; left: 16px; right: 16px; top: 428px; text-align: center; color: rgba(235, 235, 245, 0.6); }
+/* The chapter pill under the show name. It fills as the chapter plays. */
+#np-chapter { position: absolute; left: 50%; top: 451px; height: 20px; padding: 0 10px; border-radius: 10px; overflow: hidden; translate: -50% 0; opacity: 0; display: flex; align-items: center; background: rgba(255, 255, 255, 0.14); font-size: 12px; font-weight: 600; white-space: nowrap; --p: 0.3; }
+#np-chapter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--p)); background: rgba(255, 255, 255, 0.2); }
+#np-chapter .label { position: relative; }
 #np-scrub { position: absolute; left: 16px; right: 16px; top: 476px; height: 24px; --p: 0.5; }
 #np-scrub .track { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
 #np-scrub .fill { position: absolute; left: 0; top: 9px; height: 6px; border-radius: 3px; background: #FFF; width: calc(19.5px + (100% - 39px) * var(--p)); }
 #np-thumb { position: absolute; top: 0; width: 39px; height: 24px; border-radius: 12px; background: #FFF; left: calc((100% - 39px) * var(--p)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
 #np-times { position: absolute; left: 16px; right: 16px; top: 507px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: rgba(235, 235, 245, 0.6); font-variant-numeric: tabular-nums; }
-#now-playing:has(#waveform.shown) #np-times { opacity: 0; }
-#waveform { position: absolute; left: 16px; right: 16px; top: 504px; height: 38px; opacity: 0; }
-#waveform.shown { opacity: 1; }
-#waveform .bars { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; }
-#waveform .bars i { width: 3px; border-radius: 1.5px; background: rgba(255, 255, 255, 0.55); }
-#waveform .bars i.gap { background: rgba(255, 255, 255, 0.3); }
-#wave-playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tangerine); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
-#wave-playhead::before { content: ""; position: absolute; left: -3px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--tangerine); }
 .np-transport { position: absolute; left: 0; right: 0; top: 547px; height: 64px; display: flex; justify-content: center; align-items: center; gap: 40px; font-size: 26px; }
 #np-play { width: 64px; height: 64px; border-radius: 50%; background: #FFF; display: flex; align-items: center; justify-content: center; }
 #np-play .meter { gap: 6.2px; }
@@ -158,24 +154,10 @@
   box-shadow: 0 0 0 0.6px rgba(255, 255, 255, 0.5), 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 #bookmark-toast .cassy { width: 36px; flex: none; }
-#bookmark-toast .text { flex: 1; }
+#bookmark-toast .text { flex: 1; display: flex; flex-direction: column; }
+#toast-note { font-size: 13px; line-height: 17px; color: var(--secondary); }
+#toast-note:empty { display: none; }
 #bookmark-toast .action { color: var(--tangerine); }
-
-/* ---------- Bookmarks ---------- */
-#bookmarks .list { top: 168px; display: flex; flex-direction: column; gap: 20px; }
-.bm-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.bm-header .art { width: 44px; height: 44px; border-radius: 10px; margin: 0; }
-.bm-header .titles { flex: 1; min-width: 0; }
-.bm-header .t { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bm-header .s { font-size: 15px; line-height: 20px; color: var(--secondary); }
-.bm-header .sym { color: var(--tangerine); font-size: 17px; }
-.bm-row { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; }
-.bm-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.34px; background: var(--separator); }
-.bm-time { flex: none; display: flex; align-items: center; gap: 5px; padding: 6px 11px; margin-top: -6px; border-radius: 17px; background: rgba(255, 90, 31, 0.12); color: var(--tangerine-text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.bm-time .sym { font-size: 11px; }
-.bm-note { flex: 1; min-height: 22px; }
-.bm-note:empty::before { content: "Add a note"; color: rgba(194, 65, 12, 0.75); }
-.bm-row > .sym { color: var(--secondary); font-size: 13px; margin: 4px 7px 0; }
 
 /* ---------- Cassy, after CassyView.swift. Add .cheer for her cheer. ---------- */
 .cassy { display: block; width: 150px; aspect-ratio: 124 / 96.72; overflow: visible; }
@@ -183,7 +165,7 @@
 .cassy.cheer .idle-only { display: none; }
 .cassy.cheer .cheer-only { display: inline; }
 .cassy.cheer .hop { transform: translateY(-4px); }
-.cassy .worried-only, .cassy .phones-only { display: none; }
-.cassy.worried .worried-only, .cassy.phones .phones-only { display: inline; }
+.cassy .worried-only { display: none; }
+.cassy.worried .worried-only { display: inline; }
 .cassy.worried .smile { display: none; }
 .cassy .pupil { transform: translate(var(--look-x, 0), var(--look-y, 0)); }

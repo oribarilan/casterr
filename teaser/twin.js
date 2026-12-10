@@ -28,6 +28,7 @@ const teaserContent = {
     cards: [
       { id: "card-planet-money", show: "planet-money", showTitle: "Planet Money", title: "Why the price of eggs keeps jumping", date: "5 Dec 2026", length: "24:51", summary: "Bird flu, big buyers and a supply chain with no slack. We follow one carton of eggs from the farm to your fridge, and count who gets paid along the way." },
       { id: "card-pod-save-america", show: "pod-save-america", showTitle: "Pod Save America", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40", summary: "The week's biggest fights in Congress, what they mean for next year, and a listener question about the budget deadline." },
+      { id: "card-crime-junkie", show: "crime-junkie", showTitle: "Crime Junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "3 Dec 2026", length: "47:12", summary: "A day hike, a missing hiker, and the trail cameras that tell a different story about the last hour anyone saw her." },
     ],
     rows: [
       { id: "inbox-pod-save-america", show: "pod-save-america", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40" },
@@ -37,7 +38,7 @@ const teaserContent = {
   },
   mini: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily" },
   // The tint is ArtworkTint of The Daily's art; the bottom is the tint mixed with 45% black in OKLab, as SwiftUI does.
-  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", elapsed: "13:04", remaining: "-15:36", progress: 0.456, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"] },
+  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", chapter: "Chapter 3 · Solid-state cells", elapsed: "13:04", remaining: "-15:36", progress: 0.456, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"] },
 };
 const calibrateContent = {
   queue: {
@@ -57,7 +58,7 @@ const calibrateContent = {
     ],
   },
   mini: { show: "radiolab", title: "The Almost Perfect Match", showTitle: "Radiolab" },
-  nowPlaying: { show: "radiolab", title: "The Almost Perfect Match", showTitle: "Radiolab", elapsed: "0:22", remaining: "-57:31", progress: 0.006, tint: ["rgb(89, 26, 12)", "rgb(35, 6, 2)"] },
+  nowPlaying: { show: "radiolab", title: "The Almost Perfect Match", showTitle: "Radiolab", chapter: "", elapsed: "0:22", remaining: "-57:31", progress: 0.006, tint: ["rgb(89, 26, 12)", "rgb(35, 6, 2)"] },
 };
 
 function episodeRow(e) {
@@ -97,7 +98,7 @@ function inboxCard(c, i, cards) {
 
 /**
  * Cassy in a 124 by 96.72 box, as CassyView draws her. Idle face by default; add class "cheer" for her cheer. The
- * teaser's guide also uses "worried" and "phones" (headphones), and moves her pupils with --look-x and --look-y.
+ * teaser's guide also uses "worried", and moves her pupils with --look-x and --look-y.
  */
 function cassy(id = "", cheer = false) {
   const ink = "var(--on-tangerine)";
@@ -112,26 +113,12 @@ function cassy(id = "", cheer = false) {
       <path d="M42 80L46 74H74L78 80" stroke="${ink}" stroke-width="2.5" opacity="0.55"/>
       <g class="idle-only">${eye(42)}${eye(78)}<path class="smile" d="M52 66Q60 72 68 66" stroke="${ink}" stroke-width="3"/></g>
       <g class="worried-only"><path d="M33 30L47 26M87 30L73 26" stroke="${ink}" stroke-width="3"/><ellipse cx="60" cy="68" rx="4.5" ry="5.5" fill="${ink}"/></g>
-      <g class="phones-only"><path d="M6 36C6 -10 114 -10 114 36" stroke="${ink}" stroke-width="5"/>
-        <rect x="0" y="28" width="13" height="28" rx="5" fill="var(--tangerine)" stroke="${ink}" stroke-width="3"/>
-        <rect x="107" y="28" width="13" height="28" rx="5" fill="var(--tangerine)" stroke="${ink}" stroke-width="3"/></g>
       <g class="cheer-only">
         <path d="M33 46Q42 36 51 46M69 46Q78 36 87 46" stroke="${ink}" stroke-width="3.2"/>
         <path d="M48 62Q60 74 72 62Z" fill="${ink}"/>
       </g>
     </g>
   </svg>`;
-}
-
-/** Bars for the Back a Beat strip: fixed heights, with one clearly quieter gap. */
-function waveformBars(count = 72, gapFrom = 40, gapTo = 46) {
-  let bars = "";
-  for (let i = 0; i < count; i++) {
-    const gap = i >= gapFrom && i < gapTo;
-    const h = gap ? 3 : 8 + 26 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.43 + 1));
-    bars += `<i${gap ? ' class="gap"' : ""} style="height:${h.toFixed(1)}px"></i>`;
-  }
-  return bars;
 }
 
 function buildScreens(c) {
@@ -168,23 +155,6 @@ function buildScreens(c) {
     </div>
   </div>
 
-  <!-- Bookmarks -->
-  <div class="screen" id="bookmarks">
-    <div class="navbtn trailing">${symbol("square.and.arrow.up")}</div>
-    <h1 class="large-title">Bookmarks</h1>
-    <div class="list">
-      <div class="group" id="bookmark-group">
-        <div class="bm-header"><img class="art" src="${art("the-daily")}" alt=""><div class="titles"><div class="t">The Race to Build a Better Battery</div><div class="s">The Daily</div></div>${symbol("square.and.arrow.up")}</div>
-        <div class="bm-row" id="bookmark-row"><span class="bm-time">${symbol("play.fill")}13:04</span><span class="bm-note" id="bookmark-note" data-text="Solid-state cells could double a phone's battery life, but the first ones still crack after a few hundred charges."></span>${symbol("chevron.down")}</div>
-      </div>
-      <div class="group">
-        <div class="bm-header"><img class="art" src="${art("radiolab")}" alt=""><div class="titles"><div class="t">The Almost Perfect Match</div><div class="s">Radiolab</div></div>${symbol("square.and.arrow.up")}</div>
-        <div class="bm-row"><span class="bm-time">${symbol("play.fill")}8:47</span><span class="bm-note">Two strangers matched on 37 of 38 questions, and the last one ended it.</span>${symbol("chevron.down")}</div>
-        <div class="bm-row"><span class="bm-time">${symbol("play.fill")}31:20</span><span class="bm-note">Look up the study on why we trust people who finish our sentences.</span>${symbol("chevron.down")}</div>
-      </div>
-    </div>
-  </div>
-
   <!-- Mini player and tab bar, shared by the tabs -->
   <div id="chrome">
     <div id="miniplayer" class="glass">
@@ -208,12 +178,9 @@ function buildScreens(c) {
     <img id="np-art" src="${art(np.show)}" alt="">
     <div id="np-title">${np.title}</div>
     <div id="np-show">${np.showTitle}</div>
+    <div id="np-chapter"><span class="fill"></span><span class="label">${np.chapter}</span></div>
     <div id="np-scrub" style="--p:${np.progress}"><div class="track"></div><div class="fill"></div><div id="np-thumb"></div></div>
     <div id="np-times"><span id="np-elapsed">${np.elapsed}</span><span id="np-remaining">${np.remaining}</span></div>
-    <div id="waveform" data-gap="${(43 / 72).toFixed(3)}">
-      <div class="bars">${waveformBars()}</div>
-      <div id="wave-playhead" style="left:74%"></div>
-    </div>
     <div class="np-transport">
       ${symbol("gobackward.15")}
       <div id="np-play"><div class="meter"><i style="--level:45%"></i><i style="--level:35%"></i></div>${symbol("play.fill")}</div>
@@ -229,7 +196,7 @@ function buildScreens(c) {
   </div>
 
   <!-- "Bookmarked at" toast -->
-  <div id="bookmark-toast">${cassy("", true)}<span class="text">Bookmarked at 13:04</span><span class="action">Add Note</span></div>
+  <div id="bookmark-toast">${cassy("", true)}<span class="text">Bookmarked at 13:04<span id="toast-note" data-text="Solid-state cells could double a phone's battery life."></span></span><span class="action">Add Note</span></div>
   `;
 }
 

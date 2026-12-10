@@ -15,7 +15,7 @@
 ## 3. Export
 
 - [x] 3.1 Write the render pass: frames from `stage.html?export` into ffmpeg with the twin's WAV, `--from`, `--to`, `--fps` and `--recapture`, and the stop when three.js is missing. Verify: `ffprobe` shows 1080x1920, 60 fps and AAC on a part, and the cut times land on the same onsets as in the 2D render.
-- [ ] 3.2 Render the full 3D teaser and the side-by-side comparison (`--compare`). Add a line on the 3D export to `CONTRIBUTING.md`. Verify: a 34-second MP4 that plays in QuickTime and Chrome, and the listener watches the comparison.
+- [ ] 3.2 Render the full 3D teaser and the side-by-side comparison (`--compare`). Add a line on the 3D export to `CONTRIBUTING.md`. Verify: a 42-second MP4 that plays in QuickTime and Chrome, and the listener watches the comparison.
 
 ## Workflow follow-up
 

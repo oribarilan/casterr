@@ -61,10 +61,10 @@ def saved(start, frames, fps):
     return (info["fps"], info["start"], info["frames"]) == (fps, start, frames)
 
 
-def render(browser, base, start, frames, fps, soundtrack, output):
+def render(browser, base, start, frames, fps, soundtrack, output, variant=None):
     """Films each frame on the stage and pipes it into ffmpeg with the soundtrack."""
     page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
-    page.goto(f"{base}/stage.html?export", wait_until="networkidle")
+    page.goto(f"{base}/stage.html?export{f'&variant={variant}' if variant else ''}", wait_until="networkidle")
     page.wait_for_function("window.stage")
     page.evaluate("stage.ready")
     ffmpeg = encoder(output, fps, start, frames, soundtrack)
@@ -86,6 +86,7 @@ def main():
     parser.add_argument("--to", dest="end", type=float, help="end time in seconds (default: the end)")
     parser.add_argument("--recapture", action="store_true", help="save the stills again")
     parser.add_argument("--output", type=Path, help="default: out/casterr-teaser-3d.mp4, or a name with the times")
+    parser.add_argument("--variant", help="the stage's ?variant=, shown in the corner, while the listener picks one")
     args = parser.parse_args()
 
     if not (TEASER / "assets" / "three" / "build" / "three.module.js").exists():
@@ -119,7 +120,7 @@ def main():
             whole = args.start == 0 and end == duration and args.fps == 60
             name = "casterr-teaser-3d.mp4" if whole else f"casterr-teaser-3d-{args.start:g}-{end:g}-{args.fps}fps.mp4"
             gpu = playwright.chromium.launch(channel="chrome")
-            render(gpu, base, args.start, frames, args.fps, soundtrack, args.output or OUT / name)
+            render(gpu, base, args.start, frames, args.fps, soundtrack, args.output or OUT / name, args.variant)
             gpu.close()
     finally:
         server.shutdown()

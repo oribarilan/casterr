@@ -19,18 +19,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/inbox-dark.png">
-    <img src=".github/readme/inbox.png" width="250" alt="The Inbox, with new episodes waiting">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/queue-dark.png">
-    <img src=".github/readme/queue.png" width="250" alt="The Queue, with the episode playing at the top">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/now-playing-dark.png">
-    <img src=".github/readme/now-playing.png" width="250" alt="Now Playing, tinted by the show's artwork">
-  </picture>
+  <img src=".github/readme/screens.gif" width="300" alt="Casterr's screens in turn: the Inbox, swiping an episode to the Queue, an empty Inbox after the rest leave on their own, the Queue, a bookmark with its note, the chapter list, and no account, no ads, no tracking">
 </p>
 
 ## What it does

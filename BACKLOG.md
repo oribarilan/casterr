@@ -58,7 +58,7 @@ Let the listener sort the Queue three ways: by when each episode was queued, by 
 
 ## App Store listing for the next version (added 2026-12-10)
 
-These listing changes can only go out with a new version, so make them in App Store Connect when the next version (1.0.6) is prepared. The description's BOOKMARKS AND NOTES paragraph becomes "Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them." (the README and website already say this). The Marketing URL changes from the GitHub repo to https://oribarilan.github.io/casterr/; the API refused it on the live 1.0 version. Also consider new screenshots: replace the two dark-mode repeats with a bookmark whose note is written and Cassy cheering at an empty Inbox, and put a differentiator (the Inbox card or Now Playing) in the first three, which search results show.
+These listing changes can only go out with a new version, so make them in App Store Connect when the next version (1.0.6) is prepared. The description's BOOKMARKS AND NOTES paragraph becomes "Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them." (the README and website already say this). The Marketing URL changes from the GitHub repo to https://oribarilan.github.io/casterr/; the API refused it on the live 1.0 version. Upload the new 6.9-inch screenshots in `appstore/screenshots/` (chosen 2026-12-10), in order 1 to 7; screenshots also change only with a new version.
 
 ## Accessibility labels on the App Store (added 2026-12-10)
 

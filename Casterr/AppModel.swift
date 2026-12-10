@@ -4,6 +4,7 @@ import CasterrCore
 import Network
 import NowPlaying
 import Observation
+import UIKit
 import os
 
 /// Owns the app's long-lived objects and reacts to audio-session and lifecycle events.
@@ -76,6 +77,7 @@ final class AppModel {
     static let shared = try! AppModel(inMemory: ProcessInfo.processInfo.arguments.contains("-uiTesting"))
     static let refreshTaskID = "casterr.refresh"
     private static let log = Logger(subsystem: "sh.oribi.Casterr", category: "refresh")
+    private static let nowPlayingLog = Logger(subsystem: "sh.oribi.Casterr", category: "nowPlaying")
 
     init(inMemory: Bool = false) throws {
         library = try Library.open(inMemory: inMemory)
@@ -441,6 +443,25 @@ final class AppModel {
             })
         nowPlaying = session
         Task { try? await session.requestToBecomeSystemPrimary() }
+        // Apple's guide publishes the session as the app's primary once the audio session is active. A call can take
+        // the lock screen, so ask again each time playback starts; the lock screen request only works in the foreground.
+        let player = player
+        Task {
+            for await playing in Observations({ player.isPlaying }) where playing {
+                _ = try? await AVAudioSession.sharedInstance().activate(options: [])
+                do {
+                    try await session.requestToBecomeApplicationPrimary()
+                    if UIApplication.shared.applicationState == .active {
+                        try await session.requestToBecomeSystemPrimary()
+                    }
+                } catch {
+                    Self.nowPlayingLog.error("Now Playing request failed: \(error)")
+                }
+                Self.nowPlayingLog.debug(
+                    "Now Playing: app primary \(session.isApplicationPrimary), system primary \(session.isSystemPrimary)"
+                )
+            }
+        }
     }
 
     /// Pauses for calls and other interruptions, resumes when the system says to,

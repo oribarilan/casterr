@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.0.6
+
+- After a call or another app's sound, the lock screen, Control Center and your headphones can resume the episode more reliably.
+
 ## 1.0.5
 
 - When you remove the playing episode or mark it played, the next one in your Queue starts, or waits if you had paused.

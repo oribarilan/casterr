@@ -53,15 +53,8 @@
   h1 { font-size: 3rem; line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
   .tagline { font-size: 1.5rem; font-weight: 700; margin: 0; }
   .subline { font-size: 1.15rem; color: var(--muted); margin: 4px 0 28px; }
-  .store {
-    display: inline-block;
-    padding: 14px 28px;
-    border-radius: 999px;
-    background: var(--button);
-    color: var(--on-button);
-    font-weight: 700;
-    font-size: 1.05rem;
-  }
+  .store { display: inline-block; }
+  .hero .store img { display: block; width: 162px; height: 54px; margin: 0; filter: none; }
 
   .teaser {
     display: block;
@@ -129,8 +122,13 @@
     <h1>Casterr</h1>
     <p class="tagline">Podcasts, not homework.</p>
     <p class="subline">Guilt-free, private, and open source.</p>
-    <span class="store">Coming soon to the App Store</span>
-    <video class="teaser" src="videos/casterr-teaser.mp4" poster="images/teaser-poster.jpg" width="720" height="1280" muted autoplay loop playsinline controls preload="metadata" aria-label="A 33-second Casterr teaser: new episodes split into the Queue and the Inbox, untouched episodes leave on their own, Back a Beat, and bookmark notes"></video>
+    <a class="store" href="https://apps.apple.com/app/casterr-podcasts/id6838503257">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/app-store-badge-dark.svg">
+        <img src="images/app-store-badge.svg" width="162" height="54" alt="Download on the App Store">
+      </picture>
+    </a>
+    <video class="teaser" src="videos/casterr-teaser.mp4" poster="images/teaser-poster.jpg" width="720" height="1280" muted autoplay loop playsinline controls preload="metadata" aria-label="A 42-second Casterr teaser: swipe an Inbox episode to the Queue or let it leave on its own, then speed, voice boost, chapters and notes that write themselves, with no account, no ads and no tracking"></video>
   </header>
 
   <section class="shots" aria-label="Screenshots">
@@ -152,7 +150,7 @@
   <section class="features">
     <p><strong>Ready when you are.</strong> Shows you love land in your Queue. The rest wait in your Inbox and quietly leave if you pass, and when Casterr spots a habit it suggests a rule you can take or leave.</p>
     <p><strong>Easy on the ears.</strong> Back a Beat, voice boost, per-show speed, chapters, and a sleep timer that can stop at the end of an episode.</p>
-    <p><strong>Bookmarks and notes.</strong> Save the moments worth keeping, add a note, and send them to Obsidian, Notes, or anywhere Markdown goes.</p>
+    <p><strong>Bookmarks and notes.</strong> Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them.</p>
     <p><strong>Yours, really.</strong> No account, no ads, no tracking, and no server between you and your shows. The code is open, so you can check.</p>
     <p><strong>Plays well with others.</strong> Bring your shows from any app with OPML, sideload your own audio files, and share clips from shows you follow.</p>
   </section>

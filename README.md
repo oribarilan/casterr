@@ -10,6 +10,15 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/casterr-podcasts/id6838503257">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-store-badge-dark.svg">
+      <img src="docs/images/app-store-badge.svg" height="54" alt="Download on the App Store">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/inbox-dark.png">
     <img src=".github/readme/inbox.png" width="250" alt="The Inbox, with new episodes waiting">
@@ -30,7 +39,7 @@
 
 **Easy on the ears.** Back a Beat, voice boost, per-show speed, chapters, and a sleep timer that can stop at the end of an episode.
 
-**Bookmarks and notes.** Save the moments worth keeping, add a note, and send them to Obsidian, Notes, or anywhere Markdown goes.
+**Bookmarks and notes.** Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them.
 
 **Yours, really.** No account, no ads, no tracking, and no server between you and your shows. The code is open, so you can check.
 
@@ -38,7 +47,7 @@
 
 ## Get it
 
-Casterr is in private testing. It's coming to the App Store. Watch this repo's releases to hear first.
+[Download Casterr on the App Store](https://apps.apple.com/app/casterr-podcasts/id6838503257).
 
 It runs on iPhone with iOS 27.
 

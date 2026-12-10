@@ -52,6 +52,12 @@
     margin-left: -201px;
     transform-origin: 50% 50%; transform: scale(1.54);
   }
+  /* Chrome rasters a layer with perspective at 1x and scales the bitmap, so the zoomed phone came out soft. Outside
+     the bare and screen modes the phone's parts are laid out 3 times larger with CSS zoom (not a transform, which
+     would get its own 1x layer), and camera() scales the phone down by the same factor, so the raster has detail. */
+  #phone-in { position: absolute; inset: 0; }
+  :root:not(.bare):not(.layer-screen) #phone { width: 1206px; height: 2622px; margin-left: -603px; top: -118px; }
+  :root:not(.bare):not(.layer-screen) #phone-in { inset: auto; left: 0; top: 0; width: 402px; height: 874px; zoom: 3; }
   #phone .body {
     position: absolute; inset: -11px;
     border-radius: 66px; background: #1B1B1D;
@@ -166,7 +172,7 @@
 <div id="stage">
   <div class="layer" id="scene-full"></div>
   <div class="caption" id="caption"></div>
-  <div id="phone">
+  <div id="phone"><div id="phone-in">
     <div class="body"></div>
     <div id="screen">
       <div class="island"></div>
@@ -177,7 +183,7 @@
       <div class="touch" id="touch"></div>
       <div id="callout"></div>
     </div>
-  </div>
+  </div></div>
   <div id="guide"></div>
 </div>
 <div id="controls">
@@ -256,7 +262,8 @@ applyTracking($("#screens"));
  * brings its top edge closer, so the camera looks down on it from a little above.
  */
 function camera({ x = 0, y = 0, rx = 0, ry = 0, zoom = 1 } = {}) {
-  style($("#phone"), { transform: `translate(${x}px, ${y}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${1.54 * zoom})` });
+  const detail = $("#phone").offsetWidth / 402;
+  style($("#phone"), { transform: `translate(${x}px, ${y}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${(1.54 * zoom) / detail})` });
 }
 
 /** Films screen point (sx, sy) at the middle of the stage, `z` times closer than the phone's base size. */
@@ -495,8 +502,9 @@ beat("Cheer", inboxZero, 12, (t) => {
   const close = ease.inOut(span(t, inboxZero, inboxZero + 1.6));
   camera({ y: -60 * close, rx: -6 * (1 - close), zoom: lerp(1, 1.22, close) });
   const empty = $("#inbox-empty"), cassy = $("#cassy");
-  style(empty, { opacity: span(t, inboxZero, inboxZero + 0.25) });
-  style(cassy, { transform: `scale(${lerp(0.6, 1, ease.spring(span(t, inboxZero, inboxZero + 0.6)))})`, transformOrigin: "50% 100%" });
+  style(empty, { opacity: span(t, hopIn.land, hopIn.swap) });
+  const squash = bump(t, inboxZero, inboxZero + 0.35);
+  style(cassy, { opacity: 1 - span(t, hopOut.swap, hopOut.leave), transform: `scale(${1 + 0.1 * squash}, ${1 - 0.14 * squash})`, transformOrigin: "50% 100%" });
   toggle(cassy, "cheer", true);
   cassyHop(cassy, t, inboxZero);
 });
@@ -528,8 +536,11 @@ beat("Queue", queueAt, 16, (t) => {
 });
 
 // Beat 4: features, about one every two and a half seconds. The mini player opens Now Playing on the bar line at 16. The speed goes to
-// 1.5x, voice boost turns on, the chapter pill shows, and a bookmark gets the note Casterr writes. Then "And more."
-const featuresAt = { open: 16, speed: 18, boost: 20.5, chapters: 23, note: 26, more: 30 }, promisesAt = 32;
+// 1.5x, voice boost turns on, the chapter pill shows and a tap on it opens the chapter list, where a tap on the next chapter jumps
+// there, and a bookmark gets the note Casterr writes. Then "And more."
+const featuresAt = { open: 16, speed: 18, boost: 20.5, chapters: 23, note: 28, more: 32 }, promisesAt = 34;
+/** The chapters beat: the tap on the pill that opens the list, and the tap on the next chapter. */
+const chaptersAt = { open: 24, pick: 25.6 };
 beat("Features", featuresAt.open, promisesAt, (t) => {
   const f = featuresAt;
   caption("And more.", t, f.more, promisesAt);
@@ -551,8 +562,21 @@ beat("Features", featuresAt.open, promisesAt, (t) => {
   toggle(speed, "on", t >= f.speed + 0.05);
   tap($("#np-boost"), f.boost);
   toggle($("#np-boost"), "on", t >= f.boost + 0.05);
-  const pill = $("#np-chapter"), shown = ease.spring(span(t, f.chapters, f.chapters + 0.5));
-  style(pill, { opacity: span(t, f.chapters, f.chapters + 0.1), scale: lerp(0.6, 1, shown), "--p": 0.3 + 0.05 * Math.max(0, t - f.chapters) });
+  // Chapters: the pill shows, a tap opens the list, and a tap on the next chapter jumps there and closes it.
+  const pill = $("#np-chapter"), shown = ease.spring(span(t, f.chapters, f.chapters + 0.5)), c = chaptersAt, np = teaserContent.nowPlaying;
+  const jumped = t >= c.pick + 0.25, glide = ease.out(span(t, c.pick + 0.25, c.pick + 0.6));
+  style(pill, { opacity: span(t, f.chapters, f.chapters + 0.1), scale: lerp(0.6, 1, shown),
+    "--p": jumped ? 0.01 * (t - c.pick) : np.chapterFraction + 0.004 * Math.max(0, t - f.chapters) });
+  toggle(pill, "jumped", jumped);
+  tap(pill, c.open);
+  const sheet = $("#np-chapters"), sheetUp = ease.out(span(t, c.open + 0.1, c.open + 0.5)), sheetDown = ease.in(span(t, c.pick + 0.25, c.pick + 0.6));
+  style(sheet, { transform: `translateY(${110 * (1 - sheetUp + sheetDown)}%)` });
+  const next = $(`#ch-row-${np.jump.chapter}`), nextBox = where(next);
+  touch(t, nextBox.x + nextBox.w * 0.4, nextBox.y + nextBox.h / 2, c.pick, c.pick + 0.1);
+  style(next, { background: `rgba(255, 255, 255, ${0.12 * bump(t, c.pick, c.pick + 0.35)})` });
+  style($("#np-scrub"), { "--p": lerp(np.progress, np.jump.progress, glide) });
+  text($("#np-elapsed"), jumped ? np.jump.elapsed : np.elapsed);
+  text($("#np-remaining"), jumped ? np.jump.remaining : np.remaining);
   // The bookmark: the toast drops in, and its note types out, as Casterr writes it on the iPhone.
   tap($("#np-bookmark"), f.note);
   const toast = $("#bookmark-toast"), note = $("#toast-note");
@@ -566,18 +590,20 @@ beat("Features", featuresAt.open, promisesAt, (t) => {
   label(t, "1x to 2x speed", where(speed), f.speed + 0.05, f.boost);
   label(t, "Voice boost", where($("#np-boost")), f.boost + 0.05, f.chapters);
   // The pill is centered with a translate, which where() doesn't count, so its left offset is its middle.
-  label(t, "Chapters", where(pill), f.chapters + 0.05, f.note, { side: "below", mid: where(pill).x });
+  label(t, "Chapters", where(pill), f.chapters + 0.05, c.open, { side: "below", mid: where(pill).x });
   label(t, "Notes that write themselves", where(toast), f.note + 0.3, f.more, { side: "below" });
 });
-// The camera, as the screen point it films and how close: on the speed, drifting to the boost, then the chapter pill, then
-// the bookmark with the toast in view, in on the note as it types, and back out for "And more."
+// The camera, as the screen point it films and how close: on the speed, drifting to the boost, then the chapter pill, back
+// for the chapter list, in on the pill and the scrubber after the jump, then the bookmark with the toast in view, in on the
+// note as it types, and back out for "And more."
 const featureShots = keyframes([[16.4, { sx: 201, sy: 560, z: 1.6 }], [17.5, { sx: 95, sy: 700, z: 1.9 }], [19.8, {}],
-  [20.4, { sx: 150 }], [22.1, {}], [22.9, { sx: 201, sy: 545 }], [25, {}], [25.8, { sy: 400, z: 1.45 }], [26.4, {}],
-  [27.2, { sy: 150, z: 2.1 }], [29.4, {}], [30.3, { sy: 272, z: 1.15 }]]);
+  [20.4, { sx: 150 }], [22.1, {}], [22.9, { sx: 201, sy: 545 }], [23.9, {}], [24.6, { sy: 620, z: 1.5 }], [25.8, {}],
+  [26.5, { sy: 490, z: 1.8 }], [27, {}], [27.8, { sy: 400, z: 1.45 }], [28.4, {}],
+  [29.2, { sy: 150, z: 2.1 }], [31.4, {}], [32.3, { sy: 272, z: 1.15 }]]);
 
-// Beat 5: the promises, on the bar line at 32. The phone drops away. "No" stays, and the word after it changes on
+// Beat 5: the promises, on the bar line at 34. The phone drops away. "No" stays, and the word after it changes on
 // every third beat: account, ads, tracking. Then "Open source." takes the line.
-const promiseWords = [32.5, 34, 35.5], openSourceAt = 36.5, endAt = 38;
+const promiseWords = [34.5, 36, 37.5], openSourceAt = 38.5, endAt = 40;
 beat("Promises", promisesAt, endAt, (t) => {
   const out = ease.in(span(t, promisesAt, promisesAt + 0.6));
   style($("#phone"), { opacity: 1 - span(t, promisesAt, promisesAt + 0.3) });
@@ -596,9 +622,9 @@ beat("Promises", promisesAt, endAt, (t) => {
   style($("#open-source"), { opacity: span(t, openSourceAt - 0.05, openSourceAt + 0.1), transform: `translateY(${60 * (1 - os)}px)` });
 });
 
-// Beat 6: the end card, on the bar line at 38. Icon, name, line and the App Store pill arrive in turn, then hold.
-// Cassy, the icon, winks on the bar line at 40.
-const winkAt = 40;
+// Beat 6: the end card, on the bar line at 40. Icon, name, line and the App Store pill arrive in turn, then hold.
+// Cassy, the icon, winks on the bar line at 42.
+const winkAt = 42;
 beat("End card", endAt, endAt + 4, (t) => {
   style($("#endcard"), { opacity: 1 });
   ["#end-icon", "#endcard h1", "#endcard p", "#endcard .store"].forEach((id, i) => {
@@ -627,45 +653,69 @@ function keyed(rows, t) {
   return Object.fromEntries(Object.keys(to).map((k) => [k, lerp(from[k], to[k], p)]));
 }
 
-/** Her face at story time t, and when it began, for the cheer's hop. */
+const guideFaces = [[0, "worried"], [popAt + 0.3, "idle"], [inboxZero, "cheer"], [queueAt + 0.2, "idle"],
+  [featuresAt.more, "cheer"], [featuresAt.more + 0.9, "idle"], [openSourceAt, "cheer"]];
+/** Her face at story time t, when it began, for the cheer's hop, and how closed her eyes are: she blinks through
+ * each change, so the new face shows while her eyes are shut. */
 function guideFace(t) {
-  const faces = [[0, "worried"], [popAt + 0.3, "idle"], [inboxZero, "cheer"], [queueAt + 0.2, "idle"], [featuresAt.more, "cheer"],
-    [featuresAt.more + 0.9, "idle"], [openSourceAt, "cheer"]];
-  const [start, face] = faces.filter(([time]) => time <= t).pop();
-  return { face, start };
+  const [start, face] = guideFaces.filter(([time]) => time <= t).pop();
+  const blink = Math.max(...guideFaces.slice(1).map(([time]) => bump(t, time - 0.09, time + 0.09)));
+  return { face, start, blink };
+}
+
+/** The app's Cassy on the Inbox zero screen, in stage px: her center and width as the camera films her now. */
+function appCassy() {
+  const stage = $("#stage").getBoundingClientRect(), r = $("#cassy").getBoundingClientRect(), k = 1080 / stage.width;
+  return { x: (r.left + r.width / 2 - stage.left) * k, y: (r.top + r.height / 2 - stage.top) * k, w: r.width * k };
+}
+// She hops into the app on an arc and lands where the app's Cassy is, then they swap in a short crossfade. On the
+// way out they swap back and she arcs down to her corner.
+const hopIn = { from: inboxZero - 0.6, land: inboxZero, swap: inboxZero + 0.1 };
+const hopOut = { swap: queueAt - 0.1, leave: queueAt, home: queueAt + 0.7 };
+/** Her place during the hops, or null outside them. */
+function guideHop(t, plan) {
+  if (t < hopIn.from || t >= hopOut.home) return null;
+  if (t >= hopIn.swap && t < hopOut.swap) return { ...plan, o: 0 };
+  const app = appCassy(), out = t >= hopOut.swap;
+  const home = keyed(guidePlan, out ? hopOut.home : hopIn.from);
+  const p = ease.inOut(out ? span(t, hopOut.leave, hopOut.home) : span(t, hopIn.from, hopIn.land));
+  const [a, b, q] = out ? [app, home, p] : [home, app, p];
+  const o = out ? span(t, hopOut.swap, hopOut.leave) : 1 - span(t, hopIn.land, hopIn.swap);
+  return { x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q) - 260 * Math.sin(Math.PI * q), w: lerp(a.w, b.w, q),
+    rot: lerp(a.rot ?? 0, b.rot ?? 0, q), o };
 }
 /** Where the action is, in stage px, for her eyes: the swipes pull them right, then left. */
 const guideFocus = keyframes([[0, { x: 540, y: 950 }], [2.4, {}], [2.9, { y: 850 }], [5, {}], [5.4, { x: 900 }],
   [5.8, { x: 540 }], [6.5, {}], [6.9, { x: 180 }], [7.3, { x: 540, y: 900 }], [12.3, {}], [12.7, { y: 1240 }], [15.8, {}],
-  [16.3, { y: 960 }], [31.8, {}], [32.1, { y: 920 }]]);
+  [16.3, { y: 960 }], [33.8, {}], [34.1, { y: 920 }]]);
 /** Small nods, on the things she watches happen. */
 const guideNods = [queueSwipe, removeSwipe, ...Object.keys(inboxAges).map(leavesAt), queuedAt, playAt,
-  ...Object.values(featuresAt).slice(0, -1), ...promiseWords];
+  ...Object.values(featuresAt).slice(0, -1), ...Object.values(chaptersAt), ...promiseWords];
 
 /** Where she stands: her center, width and tilt in stage px and degrees, and her opacity. She goes where the action
  * is, jumps into the app for the cheer on an arc, and comes back out under the phone. */
 const guidePlan = keyframes([[0, { x: 180, y: 1250, w: 190, rot: -6, o: 0 }], [0.3, { o: 1 }], [2.3, {}],
-  [2.9, { x: 150, y: 1680, w: 200, rot: -10 }], [9.7, {}], [9.9, { o: 1 }], [10.15, { x: 540, y: 1030, w: 70, rot: 0, o: 0 }],
-  [12.2, {}], [12.7, { x: 930, y: 1760, w: 180, rot: 8, o: 1 }], [31.6, {}],
-  [32.1, { x: 540, y: 700, w: 200, rot: 0 }], [37.6, {}], [38, { o: 0 }]]);
+  [2.9, { x: 150, y: 1680, w: 200, rot: -10 }], [9.4, {}], [9.41, { x: 930, y: 1760, w: 180, rot: 8 }], [33.6, {}],
+  [34.1, { x: 540, y: 700, w: 200, rot: 0 }], [39.6, {}], [40, { o: 0 }]]);
 // The 3D stage sinks the overlay into the floor while the phone shows, so only its top 40% stands. There she stands
 // under the caption, behind the slab, from the end of the hook to the end of the promises.
 const guidePlan3D = keyframes([...guidePlan.filter(([time]) => time <= 2.3), [2.9, { x: 540, y: 560, w: 200, rot: 0 }],
-  [37.6, {}], [38, { o: 0 }]]);
+  [39.6, {}], [40, { o: 0 }]]);
 
 function guide(t) {
   if (t >= endAt) return;
-  const at = keyed(params.get("layer") === "overlay" ? guidePlan3D : guidePlan, t), el = $("#guide"), face = el.querySelector(".cassy");
-  const { face: pose, start } = guideFace(t);
+  const overlay = params.get("layer") === "overlay", plan = keyed(overlay ? guidePlan3D : guidePlan, t);
+  const at = (!overlay && guideHop(t, plan)) || plan, el = $("#guide"), face = el.querySelector(".cassy");
+  const { face: pose, start, blink } = guideFace(t);
   for (const name of ["worried", "cheer"]) toggle(face, name, pose === name);
   if (pose === "cheer") cassyHop(face, t, start);
-  const jump = params.get("layer") === "overlay" ? 0 : 220 * bump(t, inboxZero - 0.3, inboxZero + 0.15);
+  style(face, { "--blink": 0.95 * blink });
   // She trembles as the badge swells, flinches at the pop and nods at what she watches.
   const tremble = (t < popAt ? 4 * span(t, 0.2, 1.9) : 0) * Math.sin(t * 80);
   const flinch = bump(t, popAt, popAt + 0.3), nod = Math.max(...guideNods.map((n) => bump(t, n, n + 0.3)));
   const h = at.w * 96.72 / 124;
   style(el, {
-    opacity: at.o, left: `${at.x - at.w / 2 + tremble}px`, top: `${at.y - h / 2 - jump - 0.06 * at.w * nod}px`, width: `${at.w}px`,
+    opacity: at.o, left: `${at.x - at.w / 2 + tremble}px`, top: `${at.y - h / 2 - 0.06 * at.w * nod}px`, width: `${at.w}px`,
     transform: `rotate(${at.rot}deg) scale(${1 + 0.1 * flinch}, ${1 - 0.18 * flinch})`, transformOrigin: "50% 100%",
   });
   const focus = keyed(guideFocus, t), dx = focus.x - at.x, dy = focus.y - at.y, d = Math.hypot(dx, dy) || 1;
@@ -676,7 +726,7 @@ function guide(t) {
 // The track is 120 BPM, so every half second is a beat and every even second starts a bar. The beats are written
 // on that grid, so story time and video time are the same. To retime a stretch, add a [story time, video time]
 // row; between rows the story plays at an even speed.
-const cuts = [[0, 0], [42, 42]];
+const cuts = [[0, 0], [44, 44]];
 /** Maps `x` from column `from` of the cuts table to column `to`, straight between rows. */
 function across(x, from, to) {
   const i = Math.max(1, cuts.findIndex((row) => row[from] >= x));

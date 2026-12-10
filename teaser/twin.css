@@ -125,9 +125,31 @@
 #np-title { position: absolute; left: 16px; right: 16px; top: 403px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 800; }
 #np-show { position: absolute; left: 16px; right: 16px; top: 428px; text-align: center; color: rgba(235, 235, 245, 0.6); }
 /* The chapter pill under the show name. It fills as the chapter plays. */
-#np-chapter { position: absolute; left: 50%; top: 451px; height: 20px; padding: 0 10px; border-radius: 10px; overflow: hidden; translate: -50% 0; opacity: 0; display: flex; align-items: center; background: rgba(255, 255, 255, 0.14); font-size: 12px; font-weight: 600; white-space: nowrap; --p: 0.3; }
-#np-chapter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--p)); background: rgba(255, 255, 255, 0.2); }
-#np-chapter .label { position: relative; }
+#np-chapter { position: absolute; left: 50%; top: 449px; height: 26px; padding: 0 12px; border-radius: 13px; overflow: hidden; translate: -50% 0; opacity: 0; display: flex; align-items: center; background: rgba(255, 255, 255, 0.14); font-size: 13px; white-space: nowrap; --p: 0.3; }
+#np-chapter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--p)); background: rgba(255, 255, 255, 0.16); }
+#np-chapter .label { position: relative; display: flex; align-items: center; gap: 4px; }
+#np-chapter .label b { font-weight: 600; }
+#np-chapter .of { color: rgba(235, 235, 245, 0.6); }
+#np-chapter .sym { font-size: 9px; }
+#np-chapter .next, #np-chapter.jumped .now { display: none; }
+#np-chapter.jumped .next { display: flex; }
+/* The chapter list sheet over Now Playing, at its medium height. */
+#np-chapters { position: absolute; left: 8px; right: 8px; top: 360px; bottom: 0; z-index: 5; border-radius: 36px 36px 0 0; background: rgb(28, 28, 28); transform: translateY(110%); }
+#np-chapters .grabber { position: absolute; left: 50%; top: 5px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
+#np-chapters .title { position: absolute; left: 0; right: 0; top: 24px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 600; }
+#np-chapters .ch-list { position: absolute; left: 0; right: 0; top: 66px; }
+.ch-row { position: relative; height: 50px; display: flex; align-items: center; font-size: 17px; --f: 0; }
+.ch-row.playing { height: 58px; }
+.ch-row::before { content: ""; position: absolute; left: 46px; right: 16px; top: 0; height: 0.5px; background: rgba(255, 255, 255, 0.18); }
+.ch-row .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--f)); background: rgba(255, 255, 255, 0.07); }
+.ch-row.playing .fill { background: rgba(255, 90, 31, 0.25); }
+.ch-row .spk { position: relative; width: 20px; margin-left: 16px; color: var(--tangerine); font-size: 15px; opacity: 0; }
+.ch-row.playing .spk { opacity: 1; }
+.ch-row .time { position: relative; width: 64px; margin-left: 10px; color: rgba(235, 235, 245, 0.6); font-variant-numeric: tabular-nums; }
+.ch-row .name { position: relative; margin-left: 10px; display: flex; flex-direction: column; gap: 2px; }
+.ch-row.played .name { color: rgba(235, 235, 245, 0.6); }
+.ch-row.playing .name { font-weight: 600; }
+.ch-row .left { font-size: 12px; font-weight: 600; color: var(--tangerine); }
 #np-scrub { position: absolute; left: 16px; right: 16px; top: 476px; height: 24px; --p: 0.5; }
 #np-scrub .track { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
 #np-scrub .fill { position: absolute; left: 0; top: 9px; height: 6px; border-radius: 3px; background: #FFF; width: calc(19.5px + (100% - 39px) * var(--p)); }
@@ -168,4 +190,6 @@
 .cassy .worried-only { display: none; }
 .cassy.worried .worried-only { display: inline; }
 .cassy.worried .smile { display: none; }
+/* The teaser closes her eyes with --blink (0 to 1) while her face changes. */
+.cassy .eyes { transform-box: view-box; transform-origin: 60px 42px; transform: scaleY(calc(1 - var(--blink, 0))); }
 .cassy .pupil { transform: translate(var(--look-x, 0), var(--look-y, 0)); }

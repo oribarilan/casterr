@@ -6,7 +6,7 @@ Casterr's teaser: a short video for the website and social media, played by an H
 ## Requirements
 
 ### Requirement: Storyboard
-The teaser SHALL run about 42 seconds and show, in order: the homework hook, whose badge pops into the Inbox; the Inbox sorted, one episode queued, one removed, the rest leaving on their own; Cassy's cheer at Inbox zero; the Queue; Now Playing features, one at a time; the promises; and the end card. Cassy SHALL react in each beat and wink on the end card. The camera SHALL look at the phone from a little above. Episodes SHALL be sorted only in the Inbox. Words SHALL sit where the viewer looks.
+The teaser SHALL run about 44 seconds and show, in order: the homework hook, whose badge pops into the Inbox; the Inbox sorted, one episode queued, one removed, the rest leaving on their own; Cassy's cheer at Inbox zero; the Queue; Now Playing features, one at a time; the promises; and the end card. Cassy SHALL react in each beat and wink on the end card. The camera SHALL look at the phone from a little above. Episodes SHALL be sorted only in the Inbox. Words SHALL sit where the viewer looks.
 
 #### Scenario: Queue and Inbox first
 - **WHEN** a viewer watches the first 8 seconds
@@ -18,7 +18,11 @@ The teaser SHALL run about 42 seconds and show, in order: the homework hook, who
 
 #### Scenario: End card
 - **WHEN** the teaser ends
-- **THEN** it shows the icon, "Casterr", "Podcasts, not homework." and "Coming soon to the App Store"
+- **THEN** it shows the icon, "Casterr", "Podcasts, not homework." and "Available now on the App Store"
+
+#### Scenario: Chapters
+- **WHEN** the chapters beat plays
+- **THEN** the chapter pill shows, a tap on it opens the chapter list with the playing chapter marked, and a tap on the next chapter closes the list and moves the scrubber and the pill to that chapter
 
 #### Scenario: Captions
 - **WHEN** the beats play

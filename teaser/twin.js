@@ -16,7 +16,7 @@ const teaserContent = {
   queue: {
     inbox: 3,
     rows: [
-      { id: "queue-the-daily", show: "the-daily", star: true, symbol: "waveform", label: "Playing", status: ["Downloaded"], title: "The Race to Build a Better Battery", date: "5 Dec 2026", length: "16 min left" },
+      { id: "queue-the-daily", show: "the-daily", star: true, symbol: "waveform", label: "Playing", status: ["Downloaded"], title: "The Race to Build a Better Battery", date: "5 Dec 2026", length: "19 min left" },
       { id: "queue-up-first", show: "up-first", star: true, status: ["Downloaded"], title: "Budget Deadline, Winter Storm Warning, Playoff Picture", date: "5 Dec 2026", length: "14:02" },
       { id: "queue-radiolab", show: "radiolab", star: true, status: ["Downloaded"], title: "The Almost Perfect Match", date: "4 Dec 2026", length: "54:35" },
       { id: "queue-99-invisible", show: "99-invisible", star: true, title: "Lawyer Up", date: "1 Dec 2026", length: "50:30" },
@@ -38,7 +38,12 @@ const teaserContent = {
   },
   mini: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily" },
   // The tint is ArtworkTint of The Daily's art; the bottom is the tint mixed with 45% black in OKLab, as SwiftUI does.
-  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", chapter: "Chapter 3 · Solid-state cells", elapsed: "13:04", remaining: "-15:36", progress: 0.456, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"] },
+  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", elapsed: "9:47", remaining: "-18:53", progress: 0.341, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"],
+    // 28:40 long. It plays chapter 3 at 9:47; the teaser jumps to chapter 4.
+    chapters: [["0:00", "Cold open"], ["2:41", "Why batteries wear out"], ["6:15", "The lithium squeeze"], ["12:05", "Solid-state cells"],
+      ["18:30", "Who's building them"], ["24:10", "When you can buy one"]],
+    chapter: 2, chapterFraction: 0.606, minutesLeft: 2,
+    jump: { chapter: 3, elapsed: "12:05", remaining: "-16:35", progress: 0.4215 } },
 };
 const calibrateContent = {
   queue: {
@@ -111,14 +116,35 @@ function cassy(id = "", cheer = false) {
       <rect x="8" y="14" width="104" height="66" rx="16" fill="var(--cream)" stroke="${ink}" stroke-width="4"/>
       <rect x="19" y="23" width="82" height="36" rx="9" stroke="${ink}" stroke-width="3"/>
       <path d="M42 80L46 74H74L78 80" stroke="${ink}" stroke-width="2.5" opacity="0.55"/>
-      <g class="idle-only">${eye(42)}${eye(78)}<path class="smile" d="M52 66Q60 72 68 66" stroke="${ink}" stroke-width="3"/></g>
+      <g class="idle-only"><g class="eyes">${eye(42)}${eye(78)}</g><path class="smile" d="M52 66Q60 72 68 66" stroke="${ink}" stroke-width="3"/></g>
       <g class="worried-only"><path d="M33 30L47 26M87 30L73 26" stroke="${ink}" stroke-width="3"/><ellipse cx="60" cy="68" rx="4.5" ry="5.5" fill="${ink}"/></g>
       <g class="cheer-only">
-        <path d="M33 46Q42 36 51 46M69 46Q78 36 87 46" stroke="${ink}" stroke-width="3.2"/>
+        <path class="eyes" d="M33 46Q42 36 51 46M69 46Q78 36 87 46" stroke="${ink}" stroke-width="3.2"/>
         <path d="M48 62Q60 74 72 62Z" fill="${ink}"/>
       </g>
     </g>
   </svg>`;
+}
+
+/** The chapter pill as NowPlayingView draws it: the title, "· 3 of 6" and a chevron. With a jump, a second label holds the
+ * chapter it jumps to; the class "jumped" shows it. */
+function chapterPill(np) {
+  if (!np.chapters) return `<div id="np-chapter"></div>`;
+  const label = (i, cls) => `<span class="label ${cls}"><b>${np.chapters[i][1]}</b><span class="of">· ${i + 1} of ${np.chapters.length}</span>${symbol("chevron.right")}</span>`;
+  return `<div id="np-chapter"><span class="fill"></span>${label(np.chapter, "now")}${np.jump ? label(np.jump.chapter, "next") : ""}</div>`;
+}
+
+/** The chapter list sheet at its medium height: each row a progress bar, played ones faint, the playing one tangerine with
+ * its minutes left. */
+function chapterList(np) {
+  if (!np.chapters) return "";
+  const rows = np.chapters.map(([time, title], i) => {
+    const playing = i === np.chapter, played = i < np.chapter, fill = played ? 1 : playing ? np.chapterFraction : 0;
+    return `<div class="ch-row${playing ? " playing" : ""}${played ? " played" : ""}" id="ch-row-${i}" style="--f:${fill}">
+      <span class="fill"></span><span class="spk">${symbol("speaker.wave.2.fill")}</span><span class="time">${time}</span>
+      <span class="name">${title}${playing ? `<span class="left">${np.minutesLeft} min left</span>` : ""}</span></div>`;
+  }).join("");
+  return `<div id="np-chapters"><div class="grabber"></div><div class="title">Chapters</div><div class="ch-list">${rows}</div></div>`;
 }
 
 function buildScreens(c) {
@@ -178,7 +204,7 @@ function buildScreens(c) {
     <img id="np-art" src="${art(np.show)}" alt="">
     <div id="np-title">${np.title}</div>
     <div id="np-show">${np.showTitle}</div>
-    <div id="np-chapter"><span class="fill"></span><span class="label">${np.chapter}</span></div>
+    ${chapterPill(np)}
     <div id="np-scrub" style="--p:${np.progress}"><div class="track"></div><div class="fill"></div><div id="np-thumb"></div></div>
     <div id="np-times"><span id="np-elapsed">${np.elapsed}</span><span id="np-remaining">${np.remaining}</span></div>
     <div class="np-transport">
@@ -192,11 +218,12 @@ function buildScreens(c) {
       <div id="np-bookmark">${symbol("bookmark")}</div>
       <div id="np-sleep">${symbol("moon.zzz")}</div>
     </div>
+    ${chapterList(np)}
     <div class="home-indicator"></div>
   </div>
 
   <!-- "Bookmarked at" toast -->
-  <div id="bookmark-toast">${cassy("", true)}<span class="text">Bookmarked at 13:04<span id="toast-note" data-text="Solid-state cells could double a phone's battery life."></span></span><span class="action">Add Note</span></div>
+  <div id="bookmark-toast">${cassy("", true)}<span class="text">Bookmarked at 12:05<span id="toast-note" data-text="Solid-state cells could double a phone's battery life."></span></span><span class="action">Add Note</span></div>
   `;
 }
 

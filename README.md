@@ -47,3 +47,5 @@ Found a bug or have an idea? [Open an issue](../../issues/new/choose).
 ## License
 
 Casterr is free software under the [Mozilla Public License 2.0](LICENSE). It reads feeds with [FeedKit](https://github.com/nmdias/FeedKit), under the MIT License.
+
+The Casterr name, app icon and Cassy artwork are not covered by this license. Please don't use them for your own app.

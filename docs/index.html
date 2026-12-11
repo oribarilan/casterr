@@ -72,34 +72,13 @@
     box-shadow: var(--shadow);
   }
 
-  .shots {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    max-width: 780px;
-    margin: 0 auto;
-  }
-  .shots img {
-    width: 100%;
-    border-radius: 9% / 4.2%;
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow);
-  }
-
   h2 { font-size: 1.75rem; text-align: center; margin: 72px 0 24px; }
-  .features {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-  }
-  .features p {
-    margin: 0;
-    padding: 20px 22px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-  }
-  .features strong { display: block; color: var(--accent); font-size: 1.1rem; margin-bottom: 4px; }
+  .vs { width: 100%; max-width: 720px; margin: 0 auto; border-collapse: collapse; font-size: 1.05rem; }
+  .vs th { text-align: left; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 16px 10px; }
+  .vs td { width: 50%; padding: 14px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+  .vs td:first-child { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
+  .vs td:last-child { font-weight: 600; }
+  .also { max-width: 620px; margin: 24px auto 0; text-align: center; color: var(--muted); }
 
   footer {
     margin-top: 72px;
@@ -116,7 +95,6 @@
     .hero img { width: 104px; }
     h1 { font-size: 2.4rem; }
     .tagline { font-size: 1.3rem; }
-    .shots { gap: 10px; }
   }
 </style>
 </head>
@@ -136,29 +114,16 @@
     <video class="teaser" src="videos/casterr-teaser.mp4" poster="images/teaser-poster.jpg" width="720" height="1280" muted autoplay loop playsinline controls preload="metadata" aria-label="A 44-second Casterr teaser: swipe an Inbox episode to the Queue or let it leave on its own, then speed, voice boost, a jump to the next chapter from the chapter list, and notes that write themselves, with no account, no ads and no tracking"></video>
   </header>
 
-  <section class="shots" aria-label="Screenshots">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/inbox-dark.png">
-      <img src="images/inbox.png" width="600" height="1304" alt="The Inbox, with new episodes waiting">
-    </picture>
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/queue-dark.png">
-      <img src="images/queue.png" width="600" height="1304" alt="The Queue, with the episode playing at the top">
-    </picture>
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/now-playing-dark.png">
-      <img src="images/now-playing.png" width="600" height="1304" alt="Now Playing, tinted by the show's artwork">
-    </picture>
-  </section>
-
   <h2>What it does</h2>
-  <section class="features">
-    <p><strong>Ready when you are.</strong> Shows you love land in your Queue. The rest wait in your Inbox and quietly leave if you pass, and when Casterr spots a habit it suggests a rule you can take or leave.</p>
-    <p><strong>Easy on the ears.</strong> Back a Beat, voice boost, per-show speed, chapters, and a sleep timer that can stop at the end of an episode.</p>
-    <p><strong>Bookmarks and notes.</strong> Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them.</p>
-    <p><strong>Yours, really.</strong> No account, no ads, no tracking, and no server between you and your shows. The code is open, so you can check.</p>
-    <p><strong>Plays well with others.</strong> Bring your shows from any app with OPML, sideload your own audio files, and share clips from shows you follow.</p>
-  </section>
+  <table class="vs">
+    <tr><th scope="col">Homework</th><th scope="col">Casterr</th></tr>
+    <tr><td>A badge that counts 52 unplayed episodes.</td><td>Episodes you pass on leave on their own.</td></tr>
+    <tr><td>Every new episode lands in one pile.</td><td>Shows you love go to your Queue. The rest wait in your Inbox.</td></tr>
+    <tr><td>Scrub back to catch what you missed.</td><td>Back a Beat plays the end of the thought again.</td></tr>
+    <tr><td>Pause to type a note.</td><td>Tap Bookmark. Casterr writes the note.</td></tr>
+    <tr><td>Sign up, see ads, get tracked.</td><td>No account, no ads, no tracking. The code is open, so you can check.</td></tr>
+  </table>
+  <p class="also">Also: per-show speed, voice boost, chapters, a sleep timer, rules Casterr suggests from your habits, OPML import from any app, your own audio files, and clips you can share.</p>
 </main>
 
 <footer>

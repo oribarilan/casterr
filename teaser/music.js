@@ -1,6 +1,6 @@
 // The teaser's music: "Turn This Up a Little Louder!" by Michael Ramir C., from Mixkit, under the Mixkit Stock Music
 // Free License. `swift teaser/assets.swift` downloads it; it isn't committed. The page renders it offline, so the
-// preview and the export play the same sound. A downbeat lands on the pop, and the track plays straight through.
+// preview and the export play the same sound. A downbeat lands on the pop, and the track plays straight through from there.
 "use strict";
 
 // Its own scope, so its names don't meet the page's. The page uses music(), renderMusic() and wavBase64().
@@ -35,7 +35,8 @@ async function renderMusic(duration, options = {}) {
     fade.gain.linearRampToValueAtTime(0, duration);
     const source = new AudioBufferSourceNode(ac, { buffer });
     source.connect(fade).connect(ac.destination);
-    source.start(0, downbeat - sync.pop);
+    // When the pop comes later than the downbeat in the file, the music waits; when earlier, it starts partway in.
+    source.start(Math.max(0, sync.pop - downbeat), Math.max(0, downbeat - sync.pop));
   }
   return ac.startRendering();
 }

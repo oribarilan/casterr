@@ -100,6 +100,14 @@
 
   /* The twin's screens are in twin.css. */
 
+  /* ---------- Beat 0, the title card: the first frame, which a shared video shows as its preview. The middle stays
+     clear for the preview's play button: the name at the top, the Queue rising from the bottom. ---------- */
+  #intro { opacity: 0; background: radial-gradient(60% 35% at 50% 18%, rgba(255, 90, 31, 0.16), transparent 70%); }
+  #intro-icon { position: absolute; left: 100px; top: 170px; width: 230px; height: 230px; border-radius: 52px; box-shadow: 0 24px 60px rgba(58, 20, 5, 0.22); }
+  #intro-name { position: absolute; left: 370px; top: 200px; color: var(--ink); }
+  #intro-name h1 { margin: 0; font-size: 130px; line-height: 1.05; font-weight: 900; letter-spacing: -0.02em; }
+  #intro-name p { margin: 8px 0 0; font-size: 54px; font-weight: 700; }
+
   /* ---------- Beat 1, the hook: an "unplayed" badge that inflates like a balloon, then pops ---------- */
   #hook { opacity: 0; }
   #badge {
@@ -332,6 +340,10 @@ const bump = (t, a, b) => Math.sin(Math.PI * span(t, a, b));
 // ---------- The full-stage scenes, built once ----------
 function buildScenes() {
   $("#scene-full").innerHTML = `
+    <div class="layer" id="intro">
+      <img id="intro-icon" src="assets/icon.png" alt="">
+      <div id="intro-name"><h1>Casterr</h1><p>Podcasts, not homework.</p></div>
+    </div>
     <div class="layer" id="hook">
       <div id="badge"><span id="badge-n">0</span></div>
       <div id="badge-label">unplayed</div>
@@ -378,6 +390,17 @@ function caption(words, t, start, end, { fade = 0.25, top = 150 } = {}) {
   $("#caption").textContent = words;
   style($("#caption"), { top: `${top}px`, opacity: p, transform: `translateY(${(1 - ease.out(p)) * 20}px)` });
 }
+
+// Beat 0: the title card, before the music. It holds, then it and the phone fade to the empty stage.
+const introAt = -1;
+beat("Title", introAt, 0, (t) => {
+  if (t >= 0) return;
+  const p = 1 - span(t, introAt + 0.5, 0);
+  style($("#intro"), { opacity: p });
+  style($("#phone"), { opacity: p });
+  style($("#queue"), { opacity: 1 });
+  camera({ y: 727, zoom: 1.1 });
+});
 
 // Beat 1: the hook. A red badge counts unplayed episodes past 200 and inflates like a balloon, wobbling and
 // stretching, until it pops into shards with a flash and a ring on the downbeat where the band comes in.
@@ -703,7 +726,7 @@ const guidePlan3D = keyframes([...guidePlan.filter(([time]) => time <= 2.3), [2.
   [39.6, {}], [40, { o: 0 }]]);
 
 function guide(t) {
-  if (t >= endAt) return;
+  if (t < 0 || t >= endAt) return;
   const overlay = params.get("layer") === "overlay", plan = keyed(overlay ? guidePlan3D : guidePlan, t);
   const at = (!overlay && guideHop(t, plan)) || plan, el = $("#guide"), face = el.querySelector(".cassy");
   const { face: pose, start, blink } = guideFace(t);
@@ -726,7 +749,8 @@ function guide(t) {
 // The track is 120 BPM, so every half second is a beat and every even second starts a bar. The beats are written
 // on that grid, so story time and video time are the same. To retime a stretch, add a [story time, video time]
 // row; between rows the story plays at an even speed.
-const cuts = [[0, 0], [44, 44]];
+// The title card plays first, for a second before the story and its music.
+const cuts = [[introAt, 0], [0, 1], [44, 45]];
 /** Maps `x` from column `from` of the cuts table to column `to`, straight between rows. */
 function across(x, from, to) {
   const i = Math.max(1, cuts.findIndex((row) => row[from] >= x));

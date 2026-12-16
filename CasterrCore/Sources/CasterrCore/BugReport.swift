@@ -9,6 +9,7 @@ public struct BugReport: Sendable {
         public var keepDownloaded: Int
         public var speed: PlaybackSpeed
         public var voiceBoost: Bool
+        public var easyResume: Bool
         public var doublePress: ButtonAction
         public var triplePress: ButtonAction
         public var shows: Int
@@ -21,7 +22,7 @@ public struct BugReport: Sendable {
     }
 
     /// The kinds a refresh error is reported as. The message itself never goes in, because it could hold an address.
-    public enum FeedErrorKind: String, CaseIterable, Sendable {
+    public enum FeedErrorKind: String, CaseIterable, Codable, Sendable {
         case unreachable = "Couldn't reach the feed"
         case notAPodcast = "Not a podcast feed"
         case invalidURL = "Not a web address"
@@ -42,10 +43,12 @@ public struct BugReport: Sendable {
     public var downloads: Int
     /// Freeze and crash reports, each already passed through `allowlisted(_:)`.
     public var freezeReports: [Data]
+    /// The follows that failed in the last 30 days: kinds and codes only.
+    public var failedFollows: [FollowFailures.Failure]
 
     public init(
         appVersion: String, build: String, osVersion: String, model: String, details: Details, downloads: Int,
-        freezeReports: [Data]
+        freezeReports: [Data], failedFollows: [FollowFailures.Failure] = []
     ) {
         self.appVersion = appVersion
         self.build = build
@@ -54,6 +57,7 @@ public struct BugReport: Sendable {
         self.details = details
         self.downloads = downloads
         self.freezeReports = freezeReports
+        self.failedFollows = failedFollows
     }
 
     public var text: String {
@@ -66,6 +70,12 @@ public struct BugReport: Sendable {
             details.feedErrors[kind].map { "\(kind.rawValue): \($0)" }
         }
         let freezes = freezeReports.map { String(decoding: $0, as: UTF8.self) }
+        // "Couldn't reach the feed (-1022): 1", sorted by kind and code.
+        let follows = Dictionary(
+            failedFollows.map { ($0.kind.rawValue + ($0.code.map { " (\($0))" } ?? ""), 1) }, uniquingKeysWith: +
+        )
+        .sorted { $0.key < $1.key }
+        .map { "\($0.key): \($0.value)" }
         return """
             Casterr bug report
 
@@ -79,6 +89,7 @@ public struct BugReport: Sendable {
             Keep downloaded: \(details.keepDownloaded)
             Default speed: \(details.speed.value.formatted(.number.precision(.fractionLength(1))))x
             Voice boost: \(details.voiceBoost ? "On" : "Off")
+            Easy Resume: \(details.easyResume ? "On" : "Off")
             Double press: \(details.doublePress.title)
             Triple press: \(details.triplePress.title)
 
@@ -91,6 +102,9 @@ public struct BugReport: Sendable {
 
             Feed errors (shows whose last refresh failed)
             \(errors.isEmpty ? "None" : errors.joined(separator: "\n"))
+
+            Failed follows (last 30 days)
+            \(follows.isEmpty ? "None" : follows.joined(separator: "\n"))
 
             Freezes and crashes (last 30 days)
             \(freezes.isEmpty ? "None" : freezes.joined(separator: "\n\n"))

@@ -109,4 +109,66 @@ final class SettingsTests: UITestCase {
         XCTAssertTrue(app.buttons["Share"].exists, "the preview has no Share button")
         snapshot("29 Report Preview")
     }
+
+    /// The Easy Resume switch in Playback starts on, and a change is saved.
+    @MainActor
+    func testEasyResumeSwitch() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launch()
+        let toggle = app.switches["easyResume"]
+        let openSettings = {
+            self.app.navigationBars["Queue"].buttons["Settings"].tap()
+            for _ in 0..<4 where !toggle.isHittable { self.app.swipeUp() }
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        }
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "1", "Easy Resume isn't on by default")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        // UI tests use a store in memory, so leaving Settings and coming back stands in for a relaunch.
+        app.tabBars.buttons["Queue"].tap()
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "0", "Easy Resume turned back on")
+    }
+
+    /// After a long break, Easy Resume goes back further and Cassy says so once. Her toast opens Playback settings.
+    /// `-fastClock` makes one second pass as one day.
+    @MainActor
+    func testEasyResumeToast() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES", "-fastClock",
+        ]
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "easy-resume", ofType: "m4a"))
+        app.launchEnvironment = ["SHARED_FIXTURE": fixture, "SHARED_FIXTURE_TITLE": "Interview"]
+        app.launch()
+
+        let play = app.buttons["upNextPlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        play.tap()
+        let pause = app.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        // Past 20 s of the 30 s file, so the 8 to 20 s window has gaps in it.
+        _ = app.staticTexts["never"].waitForExistence(timeout: 22)
+        pause.tap()
+        let resume = app.buttons["Play"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        _ = app.staticTexts["never"].waitForExistence(timeout: 2)
+        resume.tap()
+
+        let toast = app.buttons["cassyToast"]
+        XCTAssertTrue(toast.waitForExistence(timeout: 5), "no toast after a long break")
+        XCTAssertTrue(toast.label.contains("You were away a while, so I went back a few extra words."), toast.label)
+        toast.tap()
+        XCTAssertTrue(app.switches["easyResume"].waitForExistence(timeout: 5), "the toast didn't open Settings")
+
+        // Only once.
+        pause.tap()
+        _ = app.staticTexts["never"].waitForExistence(timeout: 2)
+        resume.tap()
+        XCTAssertFalse(toast.waitForExistence(timeout: 4), "the toast showed twice")
+    }
 }

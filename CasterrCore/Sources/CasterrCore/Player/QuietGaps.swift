@@ -1,7 +1,7 @@
 import Foundation
 
-/// Quiet gaps between words: runs of at least `BackABeat.shortestGap` below `BackABeat.quietShare` of a reference
-/// level, the loud part of the readings.
+/// Quiet gaps between words: runs of at least `shortestGap` below `quietShare` of a reference level, the loud part of
+/// the readings.
 public enum QuietGaps {
     /// One stretch of quiet readings, from the first reading's start to the last reading's end.
     public struct Run: Equatable, Sendable {
@@ -11,6 +11,11 @@ public enum QuietGaps {
         public var length: TimeInterval { end - start }
     }
 
+    /// The shortest stretch that counts as a gap. Silences inside words (p, t, k) are shorter;
+    /// pauses between phrases are longer. Tuned on three real episodes.
+    static let shortestGap: TimeInterval = 0.15
+    /// Quiet means below this share of the stretch's loud level (about 14 dB down).
+    static let quietShare: Float = 0.2
     /// Readings this close count as one run, so a single dropped 10 ms slice doesn't split a gap.
     static let contiguity = Loudness.slice * 2.5
     /// The share of readings below the reference level: the 90th percentile stays on speech even when
@@ -28,7 +33,7 @@ public enum QuietGaps {
     }
 
     /// A run long enough to be a pause between phrases rather than a silence inside a word.
-    static func isGap(_ run: Run) -> Bool { run.length >= BackABeat.shortestGap - 0.0001 }
+    static func isGap(_ run: Run) -> Bool { run.length >= shortestGap - 0.0001 }
 
     /// Every quiet run, however short, in time order.
     static func runs(in readings: [Loudness], neighborhood: TimeInterval? = nil) -> [Run] {
@@ -51,7 +56,7 @@ public enum QuietGaps {
         }
         for (reading, reference) in zip(sorted, references) {
             let contiguous = previous.map { reading.time - $0.time < contiguity } ?? false
-            if reference > 0 && reading.level < reference * BackABeat.quietShare {
+            if reference > 0 && reading.level < reference * quietShare {
                 if runStart != nil && !contiguous { closeRun() }
                 if runStart == nil { runStart = reading }
             } else {

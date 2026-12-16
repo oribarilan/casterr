@@ -42,6 +42,13 @@ struct RootView: View {
             model.bookmarksPath = []
             model.tab = .bookmarks
         }
+        .onChange(of: model.openingSettings) { _, section in
+            guard let section else { return }
+            showingNowPlaying = false
+            model.tab = .queue
+            model.queuePath = [.settings(section)]
+            model.openingSettings = nil
+        }
         .tabViewBottomAccessory(isEnabled: player.episode != nil || model.upNext != nil) {
             if player.episode != nil {
                 MiniPlayer { showingNowPlaying = true }

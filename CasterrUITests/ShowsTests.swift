@@ -16,13 +16,13 @@ final class ShowsTests: UITestCase {
 
         // Follow by RSS URL: error messages, then success.
         subscribe(to: "https://example.com/")
-        XCTAssertTrue(app.staticTexts["That address isn't a podcast feed."].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["That feed isn't a podcast Casterr can read."].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["reportFollowFailure"].exists)
         snapshot("2 Not a Podcast")
         app.buttons["Cancel"].tap()
         subscribe(to: "https://nonexistent.invalid/feed.xml")
         XCTAssertTrue(
-            app.staticTexts["Couldn't reach that feed. Check the address and your connection."].waitForExistence(
-                timeout: 20))
+            app.staticTexts["Couldn't reach the show's feed. Try again later."].waitForExistence(timeout: 20))
         app.buttons["Cancel"].tap()
         subscribe(to: feed)
         let show = app.buttons["Planet Money, NPR"]
@@ -156,7 +156,7 @@ final class ShowsTests: UITestCase {
         XCTAssertTrue(app.tabBars.buttons["Shows"].isSelected)
     }
 
-    /// After onboarding: Find Shows in the + menu, and a Shows search that covers only your shows.
+    /// After onboarding: Find Shows in the + menu, and a Shows search that covers only your shows and opens Find Shows.
     @MainActor
     func testFindMoreShows() throws {
         continueAfterFailure = false
@@ -223,10 +223,97 @@ final class ShowsTests: UITestCase {
             app.buttons.matching(identifier: "starButton").firstMatch.waitForExistence(timeout: 3),
             "directory shows in the Shows search")
         snapshot("26 Search Your Shows")
+
+        // The row under the matches opens Find Shows with the same words, and Done comes back to the search.
+        let searchPodcasts = app.buttons["searchPodcasts"]
+        XCTAssertTrue(searchPodcasts.waitForExistence(timeout: 5))
+        XCTAssertEqual(searchPodcasts.label, "Search podcasts for “planet”")
+        snapshot("27 Search Podcasts Row")
+        searchPodcasts.tap()
+        XCTAssertTrue(app.navigationBars["Find Shows"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.searchFields["Search podcasts"].value as? String, "planet")
+        XCTAssertTrue(app.buttons.matching(identifier: "starButton").firstMatch.waitForExistence(timeout: 15))
+        app.navigationBars["Find Shows"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Find Shows"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(search.value as? String, "planet")
+        XCTAssertTrue(app.buttons["Planet Money, NPR"].exists)
+
+        // With no match, the message says so, and its button opens Find Shows with the words.
+        search.tap()
         search.typeText("zzz")
-        XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'No Results'")).firstMatch.waitForExistence(
-                timeout: 5))
+        XCTAssertTrue(app.staticTexts["None of your shows match “planetzzz”"].waitForExistence(timeout: 5))
+        XCTAssertFalse(searchPodcasts.exists)
+        snapshot("28 None of Your Shows Match")
+        app.buttons["Search Podcasts"].tap()
+        XCTAssertTrue(app.navigationBars["Find Shows"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.searchFields["Search podcasts"].value as? String, "planetzzz")
+        app.navigationBars["Find Shows"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Find Shows"].waitForNonExistence(timeout: 5))
+    }
+
+    /// The row opens Find Shows with the words also when Find Shows hasn't opened before.
+    @MainActor
+    func testSearchPodcastsFirst() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launch()
+        app.tabBars.buttons["Shows"].tap()
+        subscribe(to: feed)
+        XCTAssertTrue(app.buttons["Planet Money, NPR"].waitForExistence(timeout: 30))
+        let search = app.searchFields["Search shows"]
+        search.tap()
+        search.typeText("planet")
+        app.buttons["searchPodcasts"].tap()
+        XCTAssertTrue(app.navigationBars["Find Shows"].waitForExistence(timeout: 5))
+        snapshot("30 Find Shows Searching")
+        XCTAssertEqual(app.searchFields["Search podcasts"].value as? String, "planet")
+        XCTAssertFalse(app.staticTexts["Flipping through the shelves…"].exists, "the loading Cassy shows for a search")
+        XCTAssertTrue(app.buttons.matching(identifier: "starButton").firstMatch.waitForExistence(timeout: 15))
+    }
+
+    /// A feed with an http address follows over https, from Find Shows (ציון 3, in Israel's store). A feed that can't
+    /// be reached says so, with Report a Bug in the Add Show sheet.
+    @MainActor
+    func testFollowFailures() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES", "-chartCountry", "il",
+        ]
+        app.launch()
+        app.tabBars.buttons["Shows"].tap()
+
+        openAddMenu()
+        app.buttons["Find Shows"].tap()
+        let search = app.searchFields["Search podcasts"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("ציון 3")
+        let name = NSPredicate(format: "label BEGINSWITH 'ציון 3'")
+        let row = app.cells.containing(name).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "ציון 3 isn't in the search")
+        row.buttons["subscribeButton"].tap()
+        // A failed follow puts Follow back and shows the message.
+        XCTAssertFalse(
+            app.buttons["reportFollowFailure"].waitForExistence(timeout: 15), "the http feed didn't follow")
+        XCTAssertEqual(row.buttons["subscribeButton"].label, "Unfollow")
+        // While the search field is active, the bar shows only the search's Close.
+        app.navigationBars["Find Shows"].buttons["Close"].tap()
+        app.navigationBars["Find Shows"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons.matching(name).firstMatch.waitForExistence(timeout: 30), "no ציון 3 in Shows")
+
+        // A name under .invalid never resolves, so the phone is online and the feed still can't be reached.
+        subscribe(to: "https://casterr.invalid/feed.xml")
+        let message = app.staticTexts["Couldn't reach the show's feed. Try again later."]
+        XCTAssertTrue(message.waitForExistence(timeout: 30))
+        snapshot("29 Follow Failed")
+        app.buttons["reportFollowFailure"].tap()
+        XCTAssertTrue(app.navigationBars["Report a Bug"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Nothing personal in it"].exists)
+        app.navigationBars["Report a Bug"].buttons.firstMatch.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "Back didn't return to the message")
+        app.navigationBars["Add Show"].buttons["Cancel"].tap()
     }
 
     /// Follow, Star, the New episodes row and Settings show a tap at once, before the save lands.

@@ -9,7 +9,8 @@ struct ShowsView: View {
     @State private var shows: [Row] = []
     @State private var loaded = false
     @State private var query = ""
-    @State private var findingShows = false
+    /// Find Shows while it's open, with the words it starts with: the Shows tab's search, or none from the + menu.
+    @State private var findingShows: FindShowsSearch?
     @State private var addingFeed = false
     @State private var importingOPML = false
     @State private var importReport: OPMLImportReport?
@@ -30,7 +31,13 @@ struct ShowsView: View {
             if loaded && shows.isEmpty {
                 DiscoverView(query: query)
             } else if !query.isEmpty && matching.isEmpty {
-                ContentUnavailableView.search(text: query)
+                ContentUnavailableView {
+                    Label("None of your shows match “\(query)”", systemImage: "magnifyingglass")
+                } actions: {
+                    Button("Search Podcasts") { findShows(query) }
+                        .filledButton()
+                        .buttonBorderShape(.capsule)
+                }
             } else {
                 ScrollView {
                     // Starred shows get their own section, except while searching or when none is starred. The
@@ -40,6 +47,7 @@ struct ShowsView: View {
                     section(
                         starred.isEmpty ? nil : "More Shows", query.isEmpty ? matching.filter { !$0.starred } : matching
                     )
+                    if !query.isEmpty { searchPodcastsRow }
                 }
                 .background(Color(.systemGroupedBackground))
             }
@@ -48,7 +56,7 @@ struct ShowsView: View {
         .navigationTitle("Shows")
         .toolbar {
             Menu("Add", systemImage: "plus") {
-                Button("Find Shows", systemImage: "magnifyingglass") { findingShows = true }
+                Button("Find Shows", systemImage: "magnifyingglass") { findShows("") }
                 Divider()
                 Button("Add by Feed Address", systemImage: "link") { addingFeed = true }
                 Button("Import OPML File", systemImage: "square.and.arrow.down") { importingOPML = true }
@@ -63,7 +71,7 @@ struct ShowsView: View {
         }
         .refreshable { await model.refresh() }
         .sheet(isPresented: $addingFeed) { AddFeedView() }
-        .sheet(isPresented: $findingShows) { FindShowsView { findingShows = false } }
+        .sheet(item: $findingShows) { FindShowsView(firstSearch: $0.words) { findingShows = nil } }
         .sheet(item: $importReport) { ImportReportView(report: $0) }
         .fileImporter(
             isPresented: $importingOPML, allowedContentTypes: [.xml, UTType(filenameExtension: "opml") ?? .xml]
@@ -76,6 +84,36 @@ struct ShowsView: View {
             Text($0)
         }
         .reload(on: model.revision([.follows, .feeds])) { await load() }
+    }
+
+    /// Opens Find Shows, with the search already typed when it comes from the Shows tab's search.
+    /// The sheet gets the words as its item, so its first opening can't use words from before.
+    private func findShows(_ search: String) {
+        findingShows = FindShowsSearch(words: search)
+    }
+
+    /// Under your matches: the same words in Find Shows, which searches every podcast.
+    private var searchPodcastsRow: some View {
+        Button {
+            findShows(query)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                Text("Search podcasts for “\(query)”")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .padding([.horizontal, .bottom])
+        .padding(.top, 8)
+        .accessibilityIdentifier("searchPodcasts")
     }
 
     private func grid(_ rows: [Row]) -> some View {
@@ -228,6 +266,12 @@ private struct Row {
     let feedURL: URL?
 }
 
+/// The words Find Shows opens with.
+private struct FindShowsSearch: Identifiable {
+    let words: String
+    var id: String { words }
+}
+
 /// A show in the grid: artwork, title, and a badge for a failing feed. Starred shows sit in their own section.
 private struct ShowTile: View {
     let show: Row
@@ -296,7 +340,7 @@ private struct AddFeedView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var address = ""
-    @State private var message: String?
+    @State private var failure: (any Error)?
     @State private var working = false
 
     var body: some View {
@@ -307,9 +351,7 @@ private struct AddFeedView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("feedAddress")
-                if let message {
-                    Text(message).foregroundStyle(.red)
-                }
+                if let failure { FollowFailureMessage(error: failure) }
             }
             .navigationTitle("Add Show")
             .toolbar {
@@ -324,7 +366,7 @@ private struct AddFeedView: View {
 
     private func subscribe() async {
         guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else {
-            message = "That isn't a web address."
+            failure = SubscribeError.invalidURL
             return
         }
         working = true
@@ -334,13 +376,7 @@ private struct AddFeedView: View {
             await model.change([.follows, .feeds, .episodes]) {}
             dismiss()
         } catch {
-            message =
-                switch error as? SubscribeError {
-                case .invalidURL: "That isn't a web address."
-                case .notAPodcast: "That address isn't a podcast feed."
-                case .unreachable, .offline: "Couldn't reach that feed. Check the address and your connection."
-                case nil: error.localizedDescription
-                }
+            failure = error
         }
     }
 }

@@ -17,6 +17,9 @@ final class FakeEngine: AudioEngine {
     private(set) var rate: Double?
     private(set) var seekedTo: TimeInterval?
     var heard: [Loudness] = []
+    /// What a read of the downloaded file finds.
+    var inFile: [Loudness] = []
+    private(set) var fileReads = 0
     private(set) var voiceBoost = false
     /// When set, `pause()` reports this time, as the app's engine reports `currentTime()` on pause.
     var timeOnPause: TimeInterval?
@@ -34,6 +37,10 @@ final class FakeEngine: AudioEngine {
     func loudness(from start: TimeInterval, to end: TimeInterval) -> [Loudness] {
         heard.filter { $0.time >= start && $0.time < end }
     }
+    func loudness(ofFile file: URL, from start: TimeInterval, to end: TimeInterval) async -> [Loudness] {
+        fileReads += 1
+        return inFile.filter { $0.time >= start && $0.time < end }
+    }
     func setVoiceBoost(_ isOn: Bool) { voiceBoost = isOn }
 }
 
@@ -45,6 +52,9 @@ struct Harness {
     let engine = FakeEngine()
     let player: Player
     let episodes: [EpisodeInfo]
+    /// This harness's own store for the last pause, so tests don't share one.
+    let pauses = PauseMemory(defaults: UserDefaults(suiteName: "PlayerTests-\(UUID().uuidString)")!)
+    let clock = TestClock()
 
     init(
         sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in },
@@ -54,7 +64,17 @@ struct Harness {
         try await library.addSubscription(show, feedURL: URL(string: "https://example.com/feed")!)
         try await library.saveFeed(try FeedParser.parse(fixture("podcast.xml")), for: show)
         episodes = try await library.episodes(of: show)
-        player = Player(library: library, engine: engine, sleep: sleep, localFile: localFile)
+        player = Player(
+            library: library, engine: engine, sleep: sleep, localFile: localFile, pauses: pauses,
+            now: { [clock] in clock.now })
+    }
+
+    /// A second player on the same library and pause store, as after the app closed and opened again.
+    func relaunched(localFile: @escaping (EpisodeKey, URL) -> URL? = { _, _ in nil }) -> (Player, FakeEngine) {
+        let engine = FakeEngine()
+        let player = Player(
+            library: library, engine: engine, localFile: localFile, pauses: pauses, now: { [clock] in clock.now })
+        return (player, engine)
     }
 
     /// Waits for work the player starts on its own (engine callbacks spawn tasks).
@@ -427,125 +447,6 @@ struct SleepTimerTests {
         h.engine.onTime?(900.1, 1200)
         await h.settle()
         #expect(!h.player.isPlaying)
-    }
-}
-
-@MainActor
-struct BackABeatPlayerTests {
-    /// Plays episode 0 to 23:10 with a quiet gap at about 23:07, then pauses.
-    private func pausedAfterAGap() async throws -> Harness {
-        let h = try await Harness()
-        try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390, quiet: [1386.9...1387.09])
-        h.engine.onTime?(1390, 3000)
-        try await h.player.pause()
-        return h
-    }
-
-    @Test func resumeStartsAtTheGap() async throws {
-        let h = try await pausedAfterAGap()
-        try await h.player.resume()
-        #expect(abs((h.engine.seekedTo ?? 0) - 1387) < 0.011)
-        #expect(h.player.isPlaying)
-    }
-
-    @Test func resumeWithoutAGapStaysPut() async throws {
-        let h = try await Harness()
-        try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390)
-        h.engine.onTime?(1390, 3000)
-        try await h.player.pause()
-        try await h.player.resume()
-        #expect(h.engine.seekedTo == nil)
-    }
-
-    @Test func seekWhilePausedTurnsItOff() async throws {
-        let h = try await pausedAfterAGap()
-        h.player.seek(to: 1800)
-        try await h.player.resume()
-        #expect(h.engine.seekedTo == 1800)
-    }
-
-    @Test func skipWhilePausedTurnsItOff() async throws {
-        let h = try await pausedAfterAGap()
-        h.player.skipBack()
-        try await h.player.resume()
-        #expect(h.engine.seekedTo == 1375)
-    }
-
-    @Test func itAppliesOnlyToTheNextResume() async throws {
-        let h = try await pausedAfterAGap()
-        try await h.player.resume()
-        h.engine.heard = speech(from: 1387, to: 1395, quiet: [1391.4...1391.6])
-        h.engine.onTime?(1395, 3000)
-        try await h.player.resume()
-        #expect(abs((h.engine.seekedTo ?? 0) - 1387) < 0.011)
-    }
-
-    @Test func anotherEpisodeStartsAtItsSavedPosition() async throws {
-        let h = try await pausedAfterAGap()
-        try await h.library.setProgress(h.episodes[1].key, to: 600)
-        try await h.player.play(h.episodes[1].key)
-        #expect(h.engine.loaded?.position == 600)
-        #expect(h.engine.seekedTo == nil)
-    }
-
-    @Test func sleepTimerPauseGetsIt() async throws {
-        let h = try await Harness(sleep: { _ in })
-        try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390, quiet: [1386.9...1387.09])
-        h.engine.onTime?(1390, 3000)
-        h.player.setSleepTimer(.duration(.seconds(60)))
-        await h.settle()
-        #expect(!h.player.isPlaying)
-        try await h.player.resume()
-        #expect(abs((h.engine.seekedTo ?? 0) - 1387) < 0.011)
-    }
-
-    // MARK: Edge cases from the "it doesn't go back, or goes forward" report
-
-    @Test func aSecondPauseAfterASeekWhilePausedKeepsItOff() async throws {
-        // Headphones unplugged, the clip preview, or an interruption call pause() again while already paused.
-        let h = try await pausedAfterAGap()
-        h.engine.heard += speech(from: 1792, to: 1800, quiet: [1796.9...1797.09])
-        h.player.seek(to: 1800)
-        try await h.player.pause()
-        try await h.player.resume()
-        #expect(h.engine.seekedTo == 1800, "resumed at \(h.engine.seekedTo ?? -1) after a seek to 1800")
-    }
-
-    @Test func aLateTimeReportAfterThePauseKeepsThePausePoint() async throws {
-        // A periodic time report queued before the pause arrives after the engine reported the exact pause point.
-        let h = try await Harness()
-        try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390, quiet: [1387.15...1387.34])
-        h.engine.onTime?(1389.1, 3000)
-        h.engine.timeOnPause = 1390
-        try await h.player.pause()
-        h.engine.onTime?(1389.1, 3000)
-        try await h.player.resume()
-        #expect(abs((h.engine.seekedTo ?? 0) - 1387.25) < 0.011, "resumed at \(h.engine.seekedTo ?? -1)")
-    }
-
-    @Test func resumeRightAfterAPauseNeverMovesForward() async throws {
-        let h = try await pausedAfterAGap()
-        try await h.player.resume()
-        try await h.player.pause()
-        try await h.player.resume()
-        #expect((h.engine.seekedTo ?? .infinity) <= 1387.01)
-        #expect(h.player.position <= 1387.01)
-    }
-
-    @Test func pauseAndResumeStartedTogetherStillGoBack() async throws {
-        let h = try await Harness()
-        try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390, quiet: [1386.9...1387.09])
-        h.engine.onTime?(1390, 3000)
-        let pausing = Task { try await h.player.pause() }
-        let resuming = Task { try await h.player.resume() }
-        try await pausing.value
-        try await resuming.value
-        #expect(abs((h.engine.seekedTo ?? 0) - 1387) < 0.011)
     }
 }
 

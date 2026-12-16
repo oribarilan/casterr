@@ -72,6 +72,28 @@ struct BugReportTests {
         #expect(report(details).text.contains("Couldn't reach the feed: 1\nOther: 1"))
     }
 
+    @Test func failedFollowsByKindAndCode() async throws {
+        let details = try await filledLibrary().bugReportDetails()
+        let failures = FollowFailures.scratch()
+        failures.record(.unreachable, code: -1022)
+        failures.record(.notAPodcast, code: nil)
+        let follows = BugReport(
+            appVersion: "0.11", build: "42", osVersion: "27.1", model: "iPhone18,1", details: details, downloads: 1,
+            freezeReports: [], failedFollows: failures.recent
+        ).text
+        #expect(
+            follows.contains("Failed follows (last 30 days)\nCouldn't reach the feed (-1022): 1\nNot a podcast feed: 1")
+        )
+        #expect(report(details).text.contains("Failed follows (last 30 days)\nNone"))
+    }
+
+    @Test func saysWhetherEasyResumeIsOn() async throws {
+        let library = try Library.open(inMemory: true)
+        #expect(report(try await library.bugReportDetails()).text.contains("Easy Resume: On"))
+        try await library.setEasyResume(false)
+        #expect(report(try await library.bugReportDetails()).text.contains("Easy Resume: Off"))
+    }
+
     @Test func freezeReportKeepsOnlyTheAllowlist() throws {
         let kept = try #require(BugReport.allowlisted(payload))
         let object = try #require(try JSONSerialization.jsonObject(with: kept) as? [String: Any])

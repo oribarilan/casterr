@@ -53,6 +53,8 @@ final class AppModel {
     var lastBookmark: RecentBookmark?
     /// A bookmark the toast asked to open in the Bookmarks tab.
     var openingBookmark: OpenBookmark?
+    /// A Settings section a toast asked to open, from Now Playing too.
+    var openingSettings: SettingsSection?
     // One counter per area, bumped after a change to it. Each is its own property, so a screen that reads
     // one counter isn't redrawn when another moves. Screens read them through `revision(_:)`.
     private(set) var followsRevision = 0
@@ -81,21 +83,30 @@ final class AppModel {
 
     init(inMemory: Bool = false) throws {
         library = try Library.open(inMemory: inMemory)
+        if inMemory {
+            // A store in memory starts empty, so a pause, a failed follow or a shown toast from an earlier launch doesn't
+            // belong to it.
+            PauseMemory().forget()
+            FollowFailures().forget()
+            UserDefaults.standard.removeObject(forKey: "hasSeenTip.easyResume")
+        }
         feeds = FeedService(library: library)
         let store = try DownloadStore.standard()
         let shared = try? SharedStore.standard()
         sharedStore = shared
+        // UI tests: `-fastClock` makes one second pass as one day.
+        let start = Date.now
+        let fastClock = ProcessInfo.processInfo.arguments.contains("-fastClock")
         player = Player(
             library: library, engine: AVPlayerEngine(),
             localFile: { key, audioURL in
                 shared?.file(for: audioURL) ?? store.localFile(for: key, audioURL: audioURL)
-            })
+            },
+            now: { fastClock ? start + Date.now.timeIntervalSince(start) * 86_400 : .now })
         // `self` doesn't exist yet, so the downloader's progress reaches the main actor through a stream.
         let (progressUpdates, progressSink) = AsyncStream<DownloadProgress>.makeStream()
         downloader = Downloader(store: store) { progressSink.yield($0) }
-        if ProcessInfo.processInfo.arguments.contains("-fastClock") {
-            // UI tests: one second passes as one day, so Inbox expiry can be tested.
-            let start = Date.now
+        if fastClock {
             Task { [library] in await library.useClock { start + Date.now.timeIntervalSince(start) * 86_400 } }
         }
         if ProcessInfo.processInfo.arguments.contains("-ruleThresholdOne") {
@@ -349,9 +360,9 @@ final class AppModel {
         return downloader.store.localFile(for: episode.key, audioURL: episode.audioURL) != nil
     }
 
-    /// Runs a change and tells the screens that show `areas` to reload. Returns the error message, if any.
+    /// Runs a change and tells the screens that show `areas` to reload. Returns the error, if any.
     @discardableResult
-    func change(_ areas: DataArea = .all, _ work: () async throws -> Void) async -> String? {
+    func change(_ areas: DataArea = .all, _ work: () async throws -> Void) async -> (any Error)? {
         // Which episodes download follows the Queue and the Keep downloaded setting.
         defer { if !areas.isDisjoint(with: [.episodes, .feeds, .settings]) { Task { await syncDownloads() } } }
         defer { bump(areas) }
@@ -361,7 +372,7 @@ final class AppModel {
             if !areas.isDisjoint(with: [.episodes, .follows]) { await player.letGoIfUnqueued() }
             return nil
         } catch {
-            return error.localizedDescription
+            return error
         }
     }
 
@@ -432,6 +443,18 @@ final class AppModel {
                     job: .asleep, text: "That's the lot. Want me to check for new episodes?",
                     actionTitle: "Check Now"
                 ) { [weak self] in await self?.refresh() }
+            }
+        }
+        // Easy Resume went back further after a long break: Cassy says so once, while the app is on screen.
+        Task { [weak self] in
+            for await wentFurther in Observations({ player.wentFurtherBackAt }) where wentFurther != nil {
+                guard UIApplication.shared.applicationState == .active, !CassyTip.hasShown("easyResume") else {
+                    continue
+                }
+                CassyTip.markShown("easyResume")
+                self?.cassyToast = CassyMessage(
+                    job: .success, text: "You were away a while, so I went back a few extra words."
+                ) { [weak self] in self?.openingSettings = .playback }
             }
         }
     }

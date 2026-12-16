@@ -34,6 +34,14 @@ struct DownloadStoreTests {
         #expect(stem(1) != stem(2))
     }
 
+    /// The download loads the https form of an http address, and the stored http address still finds the file.
+    @Test func downloadOfAnHTTPEpisodeIsFoundByItsStoredAddress() throws {
+        let store = try temporaryStore()
+        let stored = URL(string: "http://cdn.example.com/1.mp3")!
+        try store.save(try temporaryFile(), for: episode(1), audioURL: stored.secure)
+        #expect(store.localFile(for: episode(1), audioURL: stored) != nil)
+    }
+
     @Test func missingExtensionDefaultsToMP3() throws {
         let store = try temporaryStore()
         let file = store.file(for: episode(1), audioURL: URL(string: "https://cdn.example.com/play?id=1")!)

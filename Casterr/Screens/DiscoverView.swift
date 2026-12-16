@@ -23,9 +23,13 @@ struct DiscoverView: View {
     /// Counts the taps that starred or followed each row, keyed "star.<id>" or "follow.<id>"; a new count spins the icon.
     @State private var spins: [String: Int] = [:]
     @State private var message: String?
+    /// The last follow or star that failed, shown above the results with Report a Bug.
+    @State private var followFailure: (any Error)?
     @State private var loading = false
     @State private var topShowsFailed = false
     @State private var attempt = 0
+    /// After the first load. Before it, a search came with Find Shows opening, so there's no typing to wait for.
+    @State private var loadedOnce = false
     /// The other chart (region or United States) is fetched once per visit, so switching is instant.
     @State private var fetchedOtherChart = false
     /// "us" once the listener picks the United States chart; empty follows the phone's region. Kept on this device.
@@ -48,11 +52,17 @@ struct DiscoverView: View {
         shown.contains { $0.value && starredBefore?.contains($0.key) == false }
     }
 
+    /// A search that hasn't answered yet and has nothing listed: placeholder rows stand in for its results.
+    /// Also before the first load starts, so Find Shows opened with words never shows an empty list.
+    private var searchPending: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty && results.isEmpty && message == nil
+    }
+
     var body: some View {
         Group {
             // Only before the first answer: after "No shows found.", that line stays while the next search runs,
-            // instead of the list giving way to Cassy on each letter typed.
-            if loading && results.isEmpty && message == nil {
+            // instead of the list giving way to Cassy on each letter typed. A search shows placeholder rows instead.
+            if loading && results.isEmpty && message == nil && !searchPending {
                 VStack(spacing: 10) {
                     CassyView(job: .loading, size: 150)
                     Text("Flipping through the shelves…").foregroundStyle(.secondary)
@@ -73,12 +83,16 @@ struct DiscoverView: View {
                     if (starred && inOnboarding) || query.isEmpty {
                         Section { cassyCard }
                     }
+                    if let followFailure { FollowFailureMessage(error: followFailure) }
                     Section {
                         if let message {
                             Text(message).foregroundStyle(.secondary)
                         }
                         ForEach(results, id: \.id) { show in
                             row(show)
+                        }
+                        if searchPending {
+                            ForEach(0..<6, id: \.self) { _ in placeholderRow }
                         }
                     } header: {
                         if query.isEmpty { popularHeading } else { Text("Results") }
@@ -89,6 +103,18 @@ struct DiscoverView: View {
         }
         .task(id: "\(query)|\(attempt)|\(country)") { await loadResults() }
         .reload(on: model.revision(.follows)) { await loadLevels() }
+    }
+
+    /// Shaped like a directory row: art, then the title and author lines.
+    private var placeholderRow: some View {
+        HStack(spacing: 12) {
+            Shimmer().frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 48 * 0.23))
+            VStack(alignment: .leading, spacing: 7) {
+                PlaceholderBar(height: 15)
+                PlaceholderBar(width: 90, height: 10)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     /// The chart and search country: the listener's pick, or the phone's region.
@@ -221,12 +247,15 @@ struct DiscoverView: View {
         _ work: @escaping () async throws -> Void
     ) {
         guard let key = ShowKey(feedURL: show.feedURL) else { return }
-        withAnimation(.snappy) { pending[key] = .some(choice) }
+        withAnimation(.snappy) {
+            pending[key] = .some(choice)
+            followFailure = nil
+        }
         let previous = lastSave[key]
         savesRunning[key, default: 0] += 1
         lastSave[key] = Task {
             await previous?.value
-            if let error = await model.change(areas, work) { message = error }
+            if let error = await model.change(areas, work) { withAnimation(.snappy) { followFailure = error } }
             savesRunning[key, default: 1] -= 1
             guard savesRunning[key] == 0 else { return }
             await loadLevels()
@@ -255,6 +284,8 @@ struct DiscoverView: View {
 
     private func loadResults() async {
         let term = query.trimmingCharacters(in: .whitespaces)
+        let first = !loadedOnce
+        loadedOnce = true
         if term.isEmpty {
             // The saved list shows at once; with none, the loading Cassy shows until the chart arrives.
             results = model.savedCharts.shows(for: country) ?? []
@@ -269,7 +300,7 @@ struct DiscoverView: View {
                 await fetchOtherChart()
             } else {
                 // Wait for typing to pause: the search API allows about 20 calls a minute.
-                try await Task.sleep(for: .milliseconds(400))
+                if !first { try await Task.sleep(for: .milliseconds(400)) }
                 results = try await model.directory.search(term, country: country)
             }
             message = results.isEmpty && !term.isEmpty ? "No shows found." : nil
@@ -323,13 +354,20 @@ struct OnboardingView: View {
 }
 
 /// Top shows and search with a large title. Onboarding closes it with Skip until a show is followed, then Done;
-/// the Shows tab's + menu opens it as a sheet closed with Done.
+/// the Shows tab's + menu, and its search, open it as a sheet closed with Done.
 struct FindShowsView: View {
     @Environment(AppModel.self) private var model
-    var inOnboarding = false
+    let inOnboarding: Bool
     let close: () -> Void
-    @State private var query = ""
+    @State private var query: String
     @State private var following = false
+
+    /// `firstSearch` starts the search field with the words from the Shows tab's search.
+    init(firstSearch: String = "", inOnboarding: Bool = false, close: @escaping () -> Void) {
+        self.inOnboarding = inOnboarding
+        self.close = close
+        _query = State(initialValue: firstSearch)
+    }
 
     var body: some View {
         NavigationStack {

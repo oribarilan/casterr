@@ -8,7 +8,8 @@ extension Library {
         let buttons = try buttonActions()
         return BugReport.Details(
             removeAfter: try globalExpiry(), keepDownloaded: try downloadCount(), speed: try globalSpeed(),
-            voiceBoost: try globalVoiceBoost(), doublePress: buttons.double, triplePress: buttons.triple,
+            voiceBoost: try globalVoiceBoost(), easyResume: try easyResume(), doublePress: buttons.double,
+            triplePress: buttons.triple,
             shows: subscriptions.count, starred: subscriptions.filter(\.starred).count,
             queue: try playableQueue().count, inbox: try inbox().count, bookmarks: try bookmarks().count,
             feedErrors: try feedErrorKinds(of: subscriptions.map(\.showKey.rawValue)))

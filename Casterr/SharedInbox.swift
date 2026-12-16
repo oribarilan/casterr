@@ -60,11 +60,11 @@ final class SharedInbox {
         let duration = (try? await AVURLAsset(url: store.file(for: address) ?? source).load(.duration).seconds)
             .flatMap { $0.isFinite ? $0 : nil }
         let library = model.library
-        let message = await model.change([.feeds, .episodes]) {
+        let error = await model.change([.feeds, .episodes]) {
             try await library.addSharedEpisode(id: id, title: note.title, duration: duration, audioURL: address)
         }
-        if let message {
-            Self.log.error("Couldn't add the shared file: \(message)")
+        if let error {
+            Self.log.error("Couldn't add the shared file: \(error.localizedDescription)")
             store.delete(address)
         }
         return true
@@ -76,7 +76,7 @@ final class SharedInbox {
         guard let episode = note.episode else { return true }
         let feeds = model.feeds
         var offline = false
-        let message = await model.change([.feeds, .episodes]) {
+        let error = await model.change([.feeds, .episodes]) {
             do {
                 if try await feeds.playNext(episode) == nil {
                     Self.log.error("The shared episode \(episode.title) isn't in its feed")
@@ -86,7 +86,7 @@ final class SharedInbox {
                 throw SubscribeError.offline
             }
         }
-        if let message { Self.log.error("Couldn't queue the shared episode: \(message)") }
+        if let error { Self.log.error("Couldn't queue the shared episode: \(error.localizedDescription)") }
         return !offline
     }
 

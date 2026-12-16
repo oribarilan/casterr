@@ -52,7 +52,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     }
 
     func start(_ key: EpisodeKey, from url: URL) {
-        let task = session.downloadTask(with: url)
+        let task = session.downloadTask(with: url.secure)
         task.taskDescription = key.rawValue
         task.resume()
     }
@@ -61,7 +61,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     func startOnCellular(_ key: EpisodeKey, from url: URL) async {
         movedToCellular.withLock { _ = $0.insert(key.rawValue) }
         for task in await session.allTasks where task.taskDescription == key.rawValue { task.cancel() }
-        let task = cellularSession.downloadTask(with: url)
+        let task = cellularSession.downloadTask(with: url.secure)
         task.taskDescription = key.rawValue
         task.resume()
     }
@@ -69,7 +69,8 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     // MARK: URLSessionDownloadDelegate
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        // iOS deletes `location` when this method returns, so move the file now.
+        // iOS deletes `location` when this method returns, so move the file now. The request's address may be the
+        // https form of the stored one; the store uses only its extension, so the file is found by either.
         guard let key = downloadTask.taskDescription, let audioURL = downloadTask.originalRequest?.url,
             let response = downloadTask.response as? HTTPURLResponse, (200..<300).contains(response.statusCode)
         else { return }

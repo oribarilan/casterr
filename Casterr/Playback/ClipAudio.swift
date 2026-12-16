@@ -107,7 +107,7 @@ enum ClipFetcher {
 
     /// A ranged GET that must come back as 206 Partial Content.
     private static func get(_ url: URL, bytes: ClosedRange<Int>) async throws -> (Data, HTTPURLResponse) {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        var request = URLRequest(url: url.secure, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("bytes=\(bytes.lowerBound)-\(bytes.upperBound)", forHTTPHeaderField: "Range")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)

@@ -5,10 +5,41 @@ public enum SubscribeError: Error, Equatable {
     case invalidURL
     /// The URL doesn't return a parsable feed with audio episodes.
     case notAPodcast
-    /// The server answered with an error status.
+    /// The server answered with an error status, or the request failed while the phone was online.
     case unreachable
-    /// The request failed before any server answered, for example with no connection.
+    /// The phone has no connection.
     case offline
+
+    /// Whether a failed follow offers Report a Bug. Not for the listener's connection or a mistyped address.
+    public var offersReport: Bool {
+        switch self {
+        case .notAPodcast, .unreachable: true
+        case .invalidURL, .offline: false
+        }
+    }
+}
+
+extension SubscribeError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidURL: "That isn't a web address."
+        case .notAPodcast: "That feed isn't a podcast Casterr can read."
+        case .unreachable: "Couldn't reach the show's feed. Try again later."
+        case .offline: "You're offline. Connect and try again."
+        }
+    }
+}
+
+/// A failed fetch or parse: what it means for a follow, and the `URLError` code or HTTP status when there is one.
+struct FetchFailure: Error {
+    let error: SubscribeError
+    let code: Int?
+
+    /// The codes that mean the phone has no connection. Any other network error, such as iOS refusing plain http
+    /// (-1022) or a certificate it doesn't trust, means the feed couldn't be reached.
+    static let offlineCodes: Set<URLError.Code> = [
+        .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff,
+    ]
 }
 
 public enum SubscribeOutcome: Equatable, Sendable {
@@ -37,10 +68,12 @@ public struct FeedService: Sendable {
 
     let library: Library
     let fetcher: FeedFetcher
+    let failures: FollowFailures
 
-    public init(library: Library, fetcher: FeedFetcher = FeedFetcher()) {
+    public init(library: Library, fetcher: FeedFetcher = FeedFetcher(), failures: FollowFailures = FollowFailures()) {
         self.library = library
         self.fetcher = fetcher
+        self.failures = failures
     }
 
     /// Fetches and parses the feed before subscribing at `level`, then places the newest episode by that level.
@@ -48,7 +81,13 @@ public struct FeedService: Sendable {
         guard let key = ShowKey(feedURL: url) else { throw SubscribeError.invalidURL }
         if try await library.isSubscribed(key) { return .alreadySubscribed(key) }
 
-        let feed = try await fetchAndParse(url)
+        let feed: ParsedShow
+        do {
+            feed = try await load(url)
+        } catch {
+            failures.record(BugReport.FeedErrorKind(saved: Self.describe(error.error)), code: error.code)
+            throw error.error
+        }
         try await library.saveFeed(feed, for: key)
         guard try await library.addSubscription(key, feedURL: url) else { return .alreadySubscribed(key) }
         if level != .inbox { try await library.setLevel(key, to: level) }
@@ -156,18 +195,31 @@ public struct FeedService: Sendable {
 
     /// Off the main thread: a big feed takes most of a second to parse, which would freeze the screen.
     @concurrent private func fetchAndParse(_ url: URL) async throws -> ParsedShow {
+        do {
+            return try await load(url)
+        } catch {
+            throw error.error
+        }
+    }
+
+    /// Off the main thread, like `fetchAndParse`, keeping the code of a failure for the bug report.
+    @concurrent private func load(_ url: URL) async throws(FetchFailure) -> ParsedShow {
         let data: Data
         do {
             data = try await fetcher.fetch(url)
-        } catch FeedFetchError.network {
-            throw SubscribeError.offline
         } catch {
-            throw SubscribeError.unreachable
+            switch error {
+            case .network(let error):
+                let offline = FetchFailure.offlineCodes.contains(error.code)
+                throw FetchFailure(error: offline ? .offline : .unreachable, code: error.code.rawValue)
+            case .httpStatus(let status):
+                throw FetchFailure(error: .unreachable, code: status)
+            }
         }
         do {
             return try FeedParser.parse(data)
         } catch {
-            throw SubscribeError.notAPodcast
+            throw FetchFailure(error: .notAPodcast, code: nil)
         }
     }
 

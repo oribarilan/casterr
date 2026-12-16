@@ -11,6 +11,11 @@ private final class StubProtocol: URLProtocol {
 
     override func startLoading() {
         let url = request.url!
+        // iOS refuses plain http, so a request that gets here over http fails as it would.
+        guard url.scheme == "https" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.appTransportSecurityRequiresSecureConnection))
+            return
+        }
         switch url.path {
         case "/200", "/404":
             let status = Int(url.path.dropFirst())!
@@ -33,6 +38,11 @@ struct FeedFetcherTests {
 
     @Test func returnsBodyOn200() async throws {
         let data = try await fetcher.fetch(URL(string: "https://example.com/200")!)
+        #expect(data == Data("feed".utf8))
+    }
+
+    @Test func fetchesAnHTTPAddressOverHTTPS() async throws {
+        let data = try await fetcher.fetch(URL(string: "http://example.com/200")!)
         #expect(data == Data("feed".utf8))
     }
 

@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var queueTop: [EpisodeInfo] = []
     @State private var speed = 1.0
     @State private var voiceBoost = false
+    @State private var easyResume = true
     @State private var doublePress = ButtonAction.doublePressDefault
     @State private var triplePress = ButtonAction.triplePressDefault
     @State private var highlighted: SettingsSection?
@@ -129,11 +130,22 @@ struct SettingsView: View {
                     )
                     .accessibilityIdentifier("voiceBoostDefault")
                     .listRowBackground(rowBackground(.playback))
+                    Toggle(
+                        "Easy Resume",
+                        isOn: Binding(
+                            get: { easyResume },
+                            set: { isOn in
+                                easyResume = isOn
+                                Task { await model.change(.settings) { try await model.library.setEasyResume(isOn) } }
+                            })
+                    )
+                    .accessibilityIdentifier("easyResume")
+                    .listRowBackground(rowBackground(.playback))
                 } header: {
                     Text("Playback")
                 } footer: {
                     Text(
-                        "Voice boost evens out loud and quiet voices. A show can have its own speed and voice boost from Now Playing."
+                        "Voice boost evens out loud and quiet voices. A show can have its own speed and voice boost from Now Playing.\n\nAfter a pause, Casterr goes back a few words to a pause between them. With Easy Resume on, it goes back further the longer you were away."
                     )
                 }
                 .id(SettingsSection.playback)
@@ -237,6 +249,7 @@ struct SettingsView: View {
         queueTop = (try? await model.library.queueEpisodes(limit: DownloadCount.choices.max() ?? 10)) ?? []
         speed = ((try? await model.library.globalSpeed())?.value ?? 1.0)
         voiceBoost = (try? await model.library.globalVoiceBoost()) ?? false
+        easyResume = (try? await model.library.easyResume()) ?? true
         if let actions = try? await model.library.buttonActions() {
             doublePress = actions.double
             triplePress = actions.triple

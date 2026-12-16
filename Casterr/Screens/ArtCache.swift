@@ -94,7 +94,7 @@ enum ArtCache {
     }
 
     private static func data(for url: URL) async -> Data? {
-        let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+        let request = URLRequest(url: url.secure, cachePolicy: .returnCacheDataElseLoad)
         return try? await URLSession.shared.data(for: request).0
     }
 }

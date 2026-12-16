@@ -6,7 +6,7 @@ Lets the listener follow podcast shows from their public RSS feeds, keeps each s
 ## Requirements
 
 ### Requirement: Subscribe by RSS URL
-The system SHALL let the listener subscribe to a show by entering its RSS feed URL. The system MUST fetch and parse the feed before it confirms the subscription.
+The system SHALL let the listener subscribe to a show by entering its RSS feed URL. The system MUST fetch and parse the feed before it confirms the subscription. A failed follow MUST say why, as Follow error messages says.
 
 #### Scenario: Valid feed URL
 - **WHEN** the listener enters the URL of a valid podcast RSS feed
@@ -14,11 +14,19 @@ The system SHALL let the listener subscribe to a show by entering its RSS feed U
 
 #### Scenario: URL that is not a podcast feed
 - **WHEN** the listener enters a URL that does not return a parsable RSS feed with audio enclosures
-- **THEN** the system does not subscribe and tells the listener that the URL is not a podcast feed
+- **THEN** the system does not subscribe, says "That feed isn't a podcast Casterr can read.", and offers Report a Bug
 
 #### Scenario: Feed unreachable
-- **WHEN** the feed URL cannot be fetched because of a network or server error
-- **THEN** the system does not subscribe and tells the listener that the feed could not be reached
+- **WHEN** the feed URL cannot be fetched because of a network or server error while the phone is online
+- **THEN** the system does not subscribe, says "Couldn't reach the show's feed. Try again later.", and offers Report a Bug
+
+#### Scenario: Offline
+- **WHEN** the listener follows a show while the phone has no connection
+- **THEN** the system does not subscribe, says "You're offline. Connect and try again.", and doesn't offer Report a Bug
+
+#### Scenario: Report a Bug from a failed follow
+- **WHEN** a follow in Add Show failed because the feed couldn't be reached and the listener taps Report a Bug
+- **THEN** the Report a Bug page opens inside the Add Show sheet, and Back returns to the message
 
 #### Scenario: Already subscribed
 - **WHEN** the listener enters a feed URL for a show they already follow
@@ -126,7 +134,7 @@ The system SHALL export every subscription as an OPML 2.0 file with each show's 
 - **THEN** the other device subscribes to the same shows
 
 ### Requirement: Search your shows
-Searching on the Shows tab SHALL show only the shows the listener follows that match, in the grid, and no shows from the directory. A followed show MUST match when every word of the search appears in its title or author, ignoring case and accents. With no match, the tab MUST say so. While the listener follows no shows, the Shows tab is Find Shows and its search covers the directory.
+Searching on the Shows tab SHALL show only the shows the listener follows that match, in the grid, and no shows from the directory. A followed show MUST match when every word of the search appears in its title or author, ignoring case and accents. With no match, the tab MUST say that none of the listener's shows match, and offer Search Podcasts. While the listener follows no shows, the Shows tab is Find Shows and its search covers the directory.
 
 #### Scenario: Split results
 - **WHEN** the listener follows Planet Money and searches "planet"
@@ -138,7 +146,7 @@ Searching on the Shows tab SHALL show only the shows the listener follows that m
 
 #### Scenario: No match
 - **WHEN** the listener follows Planet Money and searches "zzz"
-- **THEN** the tab says no shows match "zzz"
+- **THEN** the tab says "None of your shows match “zzz”" and shows a Search Podcasts button
 
 ### Requirement: Starred shows
 The listener SHALL be able to star a followed show as a favorite, separate from where its new episodes go. Starring a show whose new episodes go to the Inbox MUST set them to the Queue; other settings stay. The setting MAY change later and the show stays starred. Unstarring MUST remove only the star. The Shows tab SHALL list starred shows under "Starred", then the rest under "More Shows", both A to Z.
@@ -215,3 +223,25 @@ Unfollow in a Shows tile's menu SHALL ask the same question as the show page, wi
 #### Scenario: Remove queued episodes from a tile
 - **WHEN** 2 Planet Money episodes are queued, and the listener chooses Unfollow from its tile's menu and then "Unfollow and Remove"
 - **THEN** Planet Money is no longer followed, its tile leaves the Shows tab, and the 2 episodes leave the Queue
+
+### Requirement: Follow error messages
+A failed follow SHALL say "You're offline. Connect and try again." only when the phone has no connection, "Couldn't reach the show's feed. Try again later." for any other network or server error, and "That feed isn't a podcast Casterr can read." when the feed can't be read. Except offline, the message MUST offer Report a Bug, which opens the Report a Bug page in place, inside the sheet the listener is on.
+
+#### Scenario: Offline means no connection
+- **WHEN** iOS refuses a feed's address while the phone is online
+- **THEN** the message is "Couldn't reach the show's feed. Try again later.", not the offline one
+
+### Requirement: Load http addresses over https
+The system SHALL load each `http://` feed, artwork and audio address over https, and MUST never load one over plain http. It MUST keep the addresses as the feed gives them, so show and episode identity, downloads and sync don't change. When the server has no https, the load MUST fail as the feed couldn't be reached.
+
+#### Scenario: A feed with an http address
+- **WHEN** the listener follows ציון 3, whose feed address is `http://tziun3.co.il/?feed=podcast`
+- **THEN** the system loads the feed from `https://tziun3.co.il/?feed=podcast`, and the show appears with its art and episodes
+
+#### Scenario: Art and audio with http addresses
+- **WHEN** an episode's audio address or a show's art address starts with `http://`
+- **THEN** the system plays, downloads and shows them from the same address with `https://`
+
+#### Scenario: The same show either way
+- **WHEN** the listener follows a show by its `http://` address and later by its `https://` address
+- **THEN** the system does not create a second subscription

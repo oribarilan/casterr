@@ -46,7 +46,7 @@ final class AVPlayerEngine: AudioEngine {
     func load(_ url: URL, at position: TimeInterval) {
         // A downloaded file opens with precise timing, so seeks land where they report (VBR MP3s can drift otherwise).
         let item = AVPlayerItem(
-            asset: AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL]))
+            asset: AVURLAsset(url: url.secure, options: [AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL]))
         item.audioTimePitchAlgorithm = .timeDomain
         observe(item)
         seekTarget = nil
@@ -70,7 +70,7 @@ final class AVPlayerEngine: AudioEngine {
     func pause() {
         playRequest += 1
         player.pause()
-        // The periodic time can be a second old; Back a Beat needs the exact pause point.
+        // The periodic time can be a second old; Easy Resume needs the exact pause point.
         reportTime(player.currentTime())
     }
 
@@ -90,8 +90,20 @@ final class AVPlayerEngine: AudioEngine {
 
     func loudness(from start: TimeInterval, to end: TimeInterval) -> [Loudness] {
         let readings = tap?.loudness(from: start, to: end) ?? []
-        log.debug("Back a Beat heard \(readings.count) readings from \(start) to \(end)")
+        log.debug("Easy Resume heard \(readings.count) readings from \(start) to \(end)")
         return readings
+    }
+
+    func loudness(ofFile file: URL, from start: TimeInterval, to end: TimeInterval) async -> [Loudness] {
+        do {
+            let samples = try await Task.detached {
+                try await ClipFetcher.samples(of: file, from: start, length: end - start)
+            }.value
+            return Loudness.readings(from: samples, sampleRate: ClipFetcher.sampleRate, startingAt: start)
+        } catch {
+            log.error("Easy Resume couldn't read the file: \(error)")
+            return []
+        }
     }
 
     func setVoiceBoost(_ isOn: Bool) {

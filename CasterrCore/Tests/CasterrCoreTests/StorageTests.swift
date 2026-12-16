@@ -188,6 +188,13 @@ struct SettingsStoreTests {
         #expect(try await library.effectiveVoiceBoost(for: show) == false)
     }
 
+    @Test func easyResumeIsOnUntilTurnedOff() async throws {
+        let library = try Library.open(inMemory: true)
+        #expect(try await library.easyResume())
+        try await library.setEasyResume(false)
+        #expect(try await library.easyResume() == false)
+    }
+
     @Test func showsFollowTheVoiceBoostDefaultUnlessTheyChoose() async throws {
         let library = try Library.open(inMemory: true)
         try await library.addSubscription(show, feedURL: feedURL)

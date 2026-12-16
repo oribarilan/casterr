@@ -82,7 +82,7 @@ struct BugReportView: View {
         let report = BugReport(
             appVersion: AppModel.version, build: AppModel.build, osVersion: Self.osVersion, model: Self.model,
             details: details, downloads: model.downloader.store.stems().count,
-            freezeReports: Diagnostics.shared.reports.recent())
+            freezeReports: Diagnostics.shared.reports.recent(), failedFollows: FollowFailures().recent)
         let file = URL.temporaryDirectory.appending(path: "Casterr Report.txt")
         do {
             try Data(report.text.utf8).write(to: file, options: .atomic)

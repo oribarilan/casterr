@@ -89,6 +89,8 @@ import SwiftData
 @Model final class UserSettings {
     var speed: Double = 1.0
     var voiceBoost: Bool = false
+    /// Go back further after a longer pause. Off still goes back a few words.
+    var easyResume: Bool = true
     /// Days, with 0 for never.
     var expiryDays: Int = InboxExpiry.standard.storedDays
     /// How many Queue episodes to keep downloaded, with 0 for Off.

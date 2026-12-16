@@ -21,7 +21,7 @@ The system SHALL list Apple's top podcasts for the chart country, in chart order
 - **THEN** the top shows appear as if nothing failed
 
 ### Requirement: Search
-The system SHALL search the directory by name through the iTunes Search API, in the chart country's store, from Find Shows. A search MUST wait until typing pauses, so it stays within the API's rate limit. The Shows tab's search covers only followed shows, as Search your shows says.
+The system SHALL search the directory by name through the iTunes Search API, in the chart country's store, from Find Shows. A search MUST wait until typing pauses, so it stays within the API's rate limit, except a search that Find Shows opens with, which MUST start at once. While a search has no answer and no shows are listed, Find Shows MUST show shimmering placeholder rows under "Results". The Shows tab's search covers only followed shows, as Search your shows says.
 
 #### Scenario: Search by name
 - **WHEN** the listener types "planet money" in Find Shows and pauses
@@ -31,8 +31,16 @@ The system SHALL search the directory by name through the iTunes Search API, in 
 - **WHEN** the listener follows shows, taps the Shows tab's search field, and types nothing
 - **THEN** the grid of their shows stays as it is, with no directory shows
 
+#### Scenario: Placeholder rows while searching
+- **WHEN** a search in Find Shows hasn't answered yet and no shows are listed
+- **THEN** shimmering placeholder rows show under "Results", with no loading Cassy, and the results replace them
+
+#### Scenario: Opened with a search
+- **WHEN** Find Shows opens from the Shows tab's search with "money" typed
+- **THEN** the search starts at once, with no pause for typing, and placeholder rows show until its results come
+
 ### Requirement: Subscribe and star from the directory
-Each directory show SHALL offer Follow, which starts the show at the Inbox level, and Star, which follows it starred, with new episodes going to the Queue. Tapping Star again MUST remove only the star. Tapping a followed show's Follow button again MUST unfollow. Tapping the rest of the row MUST open the show's page.
+Each directory show SHALL offer Follow, which starts the show at the Inbox level, and Star, which follows it starred, with new episodes going to the Queue. Tapping Star again MUST remove only the star. Tapping a followed show's Follow button again MUST unfollow. Tapping the rest of the row MUST open the show's page. A failed follow MUST show its message and Report a Bug from Follow error messages above the results, never raw system text.
 
 #### Scenario: Star a show
 - **WHEN** the listener stars a show they don't follow
@@ -45,6 +53,10 @@ Each directory show SHALL offer Follow, which starts the show at the Inbox level
 #### Scenario: Open a show from Find Shows
 - **WHEN** the listener taps the title of a show they don't follow in Find Shows
 - **THEN** the show's page opens with its episodes, and the show stays unfollowed
+
+#### Scenario: A follow fails in Find Shows
+- **WHEN** the listener taps Follow on a show whose feed doesn't answer, while the phone is online
+- **THEN** the button goes back to Follow, "Couldn't reach the show's feed. Try again later." shows above the results with Report a Bug, and Report a Bug opens the Report a Bug page inside Find Shows
 
 ### Requirement: Onboarding
 On first launch the system SHALL show one welcome screen, then a skippable Find Shows screen with a large title, top shows, and search. The welcome screen MUST be the only intro screen; everything else is taught with just-in-time tips. Whenever the listener follows no shows, the Shows tab SHALL show Find Shows without the welcome screen. Only one Cassy SHALL be on screen at a time. Her card SHALL cheer after the listener stars a show during the current visit to Find Shows, and only then.
@@ -137,3 +149,26 @@ The system SHALL keep the last top shows of the phone's region and of the United
 #### Scenario: Offline with a saved chart
 - **WHEN** the listener opens Find Shows offline after an earlier visit
 - **THEN** the saved top shows appear, with their art
+
+### Requirement: Search podcasts from the Shows tab
+While the listener follows shows and searches on the Shows tab, the tab SHALL offer to search the directory for the same words: a row "Search podcasts for “<search>”" under the matching shows, or a Search Podcasts button when none match. Both MUST open Find Shows as a sheet, as Find Shows in the + menu does, with the search already typed and its results loading. Done MUST close it and return to the Shows tab's search.
+
+#### Scenario: Row under your matches
+- **WHEN** the listener follows Planet Money and searches "money" on the Shows tab
+- **THEN** Planet Money shows in the grid, with a row "Search podcasts for “money”" under it
+
+#### Scenario: Open Find Shows from the row
+- **WHEN** the listener taps "Search podcasts for “money”"
+- **THEN** a sheet titled "Find Shows" opens with "money" in its search field and directory shows that match, each with Follow and Star
+
+#### Scenario: Open Find Shows when nothing matches
+- **WHEN** none of the listener's shows match "huberman" and they tap Search Podcasts
+- **THEN** Find Shows opens with "huberman" in its search field and its results loading
+
+#### Scenario: Back to your search
+- **WHEN** the listener opened Find Shows from the Shows tab's search and taps Done
+- **THEN** the sheet closes and the Shows tab still shows their search and its matches
+
+#### Scenario: No row without a search
+- **WHEN** the listener taps the Shows tab's search field and types nothing
+- **THEN** no Search podcasts row shows

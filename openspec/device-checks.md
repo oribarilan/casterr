@@ -28,16 +28,19 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 - [ ] A 15-minute sleep timer counts down on the moon button with the phone locked and unlocked, and playback pauses when it reaches 0:00.
 - [ ] Export All and an episode's export arrive in Files or a notes app as Markdown files through the share sheet.
 
-## Back a Beat
+## Easy Resume
 
 - [ ] With headphones, pause a talk show mid-sentence about 10 times (Pause button, headphones, lock screen, and once with a phone call) and resume each time. Playback restarts at a pause between phrases, not inside a word, a few seconds back. Do it once on a downloaded episode and once on a streamed one, and once at 1.5x.
-- [ ] At 2x, pause mid-sentence and resume a few times: Back a Beat still restarts between phrases. Then drag the speed slider from 1.0x to 2.0x and back while playing: the elapsed time keeps moving and never freezes.
-
-- [ ] After the Back a Beat fix: pause a few times during a silence between phrases, once a few seconds into a long silence, and once right after moving the slider and unplugging the headphones. Each resume goes back to an earlier gap (or stays put after the slider move), and never lands later than the pause. Do it on a streamed MP3 (for example Planet Money), on a downloaded one, and at 2x.
+- [ ] At 2x, pause mid-sentence and resume a few times: Easy Resume still restarts between phrases. Then drag the speed slider from 1.0x to 2.0x and back while playing: the elapsed time keeps moving and never freezes.
+- [ ] Pause a few times during a silence between phrases, once a few seconds into a long silence, and once right after moving the slider and unplugging the headphones. Each resume goes back to an earlier gap (or stays put after the slider move), and never lands later than the pause. Do it on a streamed MP3 (for example Planet Money), on a downloaded one, and at 2x.
+- [ ] With Easy Resume on: a quick pause goes back a few words; a pause of a few hours goes back further (5 to 12 s); a downloaded episode paused overnight with the app closed goes back 8 to 20 s.
+- [ ] A streamed episode paused for a few hours with the app left open goes back 5 to 12 s. After a relaunch, a streamed episode resumes where you paused. The `easy-resume` log lines say where each long-break resume found its audio.
+- [ ] With Easy Resume off, the same overnight pause goes back only a few words, and no toast shows.
+- [ ] The first long-break resume from Now Playing shows Cassy's toast once, and tapping it opens Settings at Playback, highlighted. Do it again from the mini player on a fresh install. A resume from the lock screen shows nothing and doesn't use it up.
 
 ## Voice boost
 
-- [ ] With headphones, play a show with a quiet guest or caller (for example וויקלי סינק) and switch voice boost on and off from Now Playing while it plays: the quiet voice gets close to the loud one, the switch is immediate, and nothing distorts. Do it once streamed and once downloaded. With boost on, change speed from 1x to 2x and back: the elapsed time keeps moving. Pause and resume with boost on: Back a Beat still restarts between phrases.
+- [ ] With headphones, play a show with a quiet guest or caller (for example וויקלי סינק) and switch voice boost on and off from Now Playing while it plays: the quiet voice gets close to the loud one, the switch is immediate, and nothing distorts. Do it once streamed and once downloaded. With boost on, change speed from 1x to 2x and back: the elapsed time keeps moving. Pause and resume with boost on: Easy Resume still restarts between phrases.
 
 ## Chapters
 

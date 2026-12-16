@@ -31,6 +31,14 @@ extension Library {
         try voiceBoostOverride(showKey) ?? globalVoiceBoost()
     }
 
+    public func easyResume() throws -> Bool {
+        try settings().easyResume
+    }
+
+    public func setEasyResume(_ isOn: Bool) throws {
+        try changeSettings { $0.easyResume = isOn }
+    }
+
     public func globalExpiry() throws -> InboxExpiry {
         InboxExpiry(storedDays: try settings().expiryDays)
     }

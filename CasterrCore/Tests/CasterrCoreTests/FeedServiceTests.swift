@@ -35,11 +35,19 @@ private final class FeedStub: URLProtocol {
     }
 }
 
-private func makeService() throws -> (FeedService, Library) {
+private func makeService(failures: FollowFailures = .scratch()) throws -> (FeedService, Library) {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [FeedStub.self]
     let library = try Library.open(inMemory: true)
-    return (FeedService(library: library, fetcher: FeedFetcher(session: URLSession(configuration: config))), library)
+    let fetcher = FeedFetcher(session: URLSession(configuration: config))
+    return (FeedService(library: library, fetcher: fetcher, failures: failures), library)
+}
+
+extension FollowFailures {
+    /// Kept in a suite of their own, so tests don't touch the app's defaults or each other.
+    static func scratch(now: @escaping @Sendable () -> Date = { .now }) -> FollowFailures {
+        FollowFailures(defaults: UserDefaults(suiteName: UUID().uuidString)!, now: now)
+    }
 }
 
 private func url(_ string: String) -> URL { URL(string: string)! }

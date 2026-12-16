@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// The audio path. The app uses an AVPlayer implementation; tests use a fake.
 @MainActor
@@ -21,6 +22,8 @@ public protocol AudioEngine: AnyObject {
     func seek(to position: TimeInterval, exact: Bool)
     /// What the engine heard between two media times, oldest first. Empty when it has nothing.
     func loudness(from start: TimeInterval, to end: TimeInterval) -> [Loudness]
+    /// The loudness of a stretch of a downloaded file, read from the file. Empty when it can't be read.
+    func loudness(ofFile file: URL, from start: TimeInterval, to end: TimeInterval) async -> [Loudness]
     /// Evens out loud and quiet voices from now on, including in episodes loaded later.
     func setVoiceBoost(_ isOn: Bool)
 }
@@ -59,20 +62,32 @@ public final class Player {
     /// When the last Queue episode played to its end with nothing after it. Not set when the
     /// end-of-episode sleep timer stopped playback.
     public private(set) var queueRanOutAt: Date?
+    /// When Easy Resume last went back further than after a quick break, because the listener was away a while.
+    public private(set) var wentFurtherBackAt: Date?
 
     private let library: Library
     private let engine: any AudioEngine
     private let sleep: @Sendable (Duration) async throws -> Void
     private let localFile: (EpisodeKey, URL) -> URL?
+    private let pauses: PauseMemory
+    private let now: () -> Date
+    private static let log = Logger(subsystem: "sh.oribi.Casterr", category: "easy-resume")
     private var lastSavedPosition: TimeInterval = 0
     /// What the engine loaded: the downloaded file, or else the stream.
     public private(set) var loadedURL: URL?
     private var sleepTask: Task<Void, Never>?
     /// Where the chapter timer pauses: the next chapter's start. Nil in the last chapter, which ends with the episode.
     private var chapterTimerEnd: TimeInterval?
-    /// Where playing audio paused, kept for Back a Beat. Set only by a pause of playing audio, so a second pause
-    /// changes nothing and a late time report can't move it; a seek or another episode clears it.
-    private var pausePoint: TimeInterval?
+    /// Where and when playing audio paused, kept for Easy Resume, and in `pauses` so it outlives the app. Set only by
+    /// a pause of playing audio, so a second pause changes nothing and a late time report can't move it; a seek,
+    /// another episode, or the next play clears it.
+    @ObservationIgnored private var lastPause: PauseMemory.Pause? {
+        didSet {
+            if let lastPause { pauses.remember(lastPause) } else if oldValue != nil { pauses.forget() }
+        }
+    }
+    /// Counts seeks, so Easy Resume doesn't undo one made while it read the file.
+    @ObservationIgnored private var seeks = 0
     /// The loaded audio failed. A failed item never plays again, so the next play loads the audio again.
     private var audioFailed = false
 
@@ -80,12 +95,16 @@ public final class Player {
         library: Library,
         engine: any AudioEngine,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        localFile: @escaping (EpisodeKey, URL) -> URL? = { _, _ in nil }
+        localFile: @escaping (EpisodeKey, URL) -> URL? = { _, _ in nil },
+        pauses: PauseMemory = PauseMemory(),
+        now: @escaping () -> Date = { .now }
     ) {
         self.library = library
         self.engine = engine
         self.sleep = sleep
         self.localFile = localFile
+        self.pauses = pauses
+        self.now = now
         engine.onTime = { [weak self] position, duration in self?.timeChanged(position, duration) }
         engine.onEnd = { [weak self] in Task { await self?.episodeEnded() } }
         engine.onFailure = { [weak self] error in self?.failed(error) }
@@ -111,10 +130,13 @@ public final class Player {
     }
 
     /// Loads the episode paused at its saved position, as the listener left it, without playing it. Loading isn't
-    /// a play: the first press of play is, and Back a Beat stays off because nothing paused here.
+    /// a play: the first press of play is. Easy Resume applies only if the listener paused this episode here, at
+    /// this position, before the app closed.
     public func load(_ key: EpisodeKey) async throws {
+        let kept = pauses.pause
         try await prepare(key)
         isPlaying = false
+        if let kept, kept.episodeKey == key.rawValue, abs(kept.position - position) < 1 { lastPause = kept }
     }
 
     /// Resumes, or starts Queue item 1 when nothing is loaded.
@@ -125,7 +147,13 @@ public final class Player {
                 guard try await prepare(episode.key) else { return }
             }
             try await library.recordPlayStart(episode.key)
-            if let pausePoint { backABeat(from: pausePoint) }
+            if let pause = lastPause {
+                lastPause = nil
+                // Play shows as pressed at once, while Easy Resume may read the file.
+                isPlaying = true
+                await easyResume(from: pause)
+                guard isPlaying, self.episode?.key == episode.key else { return }
+            }
             engine.play(rate: speed.value)
             isPlaying = true
         } else if let first = try await library.playableQueue().first {
@@ -137,7 +165,9 @@ public final class Player {
         let wasPlaying = isPlaying
         engine.pause()
         isPlaying = false
-        if wasPlaying, episode != nil { pausePoint = position }
+        if wasPlaying, let episode {
+            lastPause = PauseMemory.Pause(episodeKey: episode.key.rawValue, position: position, at: now())
+        }
         try await saveProgress()
     }
 
@@ -158,7 +188,7 @@ public final class Player {
         guard episode?.key == key else { return }
         engine.pause()
         isPlaying = false
-        pausePoint = nil
+        lastPause = nil
         episode = nil
         show = nil
         chapters = []
@@ -178,17 +208,39 @@ public final class Player {
     public func seek(to target: TimeInterval, exact: Bool = false) {
         let upper = duration ?? .greatestFiniteMagnitude
         position = min(max(target, 0), upper)
-        pausePoint = nil
+        lastPause = nil
+        seeks += 1
         engine.seek(to: position, exact: exact)
         // After a seek, "this chapter" is the one playback landed in.
         anchorChapterTimer()
     }
 
-    private func backABeat(from pausedAt: TimeInterval) {
-        let readings = engine.loudness(from: pausedAt - BackABeat.lookBack, to: pausedAt)
-        let point = BackABeat.resumePoint(pausedAt: pausedAt, readings: readings)
-        if point != pausedAt { seek(to: point, exact: true) }
-        pausePoint = nil
+    /// Moves back to the longest quiet gap in the window for how long the listener was away. The audio comes from
+    /// what the engine heard, or else from the downloaded file; a stream the engine no longer holds stays put.
+    private func easyResume(from pause: PauseMemory.Pause) async {
+        let seeksBefore = seeks
+        let away = now().timeIntervalSince(pause.at)
+        let window = EasyResume.window(isOn: (try? await library.easyResume()) ?? true, away: away)
+        let start = max(0, pause.position - EasyResume.lookBack)
+        var readings = engine.loudness(from: start, to: pause.position)
+        var source = "memory"
+        if (readings.first?.time ?? .infinity) > start + 1 {
+            if let file = loadedURL, file.isFileURL {
+                readings = await engine.loudness(ofFile: file, from: start, to: pause.position)
+                source = "the file"
+            } else {
+                source = readings.isEmpty ? "nowhere" : "memory, in part"
+            }
+        }
+        let point = EasyResume.resumePoint(pausedAt: pause.position, readings: readings, window: window)
+        if away >= 60 * 60 {
+            Self.log.info(
+                "Easy Resume after \(Int(away / 60)) min: \(readings.count) readings from \(source, privacy: .public), back \(pause.position - point, format: .fixed(precision: 1)) s"
+            )
+        }
+        guard isPlaying, seeks == seeksBefore else { return }
+        if point != pause.position { seek(to: point, exact: true) }
+        if window != EasyResume.short, pause.position - point > EasyResume.short.farthest { wentFurtherBackAt = now() }
     }
 
     /// How loud the audio is over the last quarter second, and over the same quarter second a tenth of a second
@@ -272,7 +324,7 @@ public final class Player {
         show = try await library.show(info.showKey)
         errorMessage = nil
         audioFailed = false
-        pausePoint = nil
+        lastPause = nil
         position = try await library.progress(of: key)
         lastSavedPosition = position
         duration = info.duration

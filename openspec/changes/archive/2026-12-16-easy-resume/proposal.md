@@ -12,7 +12,6 @@ This is not a roadmap milestone. It changes a shipped feature after launch, from
   - **On**: the window depends on how long ago the pause was. Under 1 hour, 2 to 6 s back. From 1 to 8 hours, 5 to 12 s back. From 8 hours on, 8 to 20 s back.
   - **Off**: always 2 to 6 s back.
 - The first time it goes back further than the short step, Cassy's toast says so once: "You were away a while, so I went back a few extra words." Tapping it opens the switch in Settings.
-- A new App Store screenshot, panel 5 of 8: "Paused yesterday? / Casterr catches you up.", showing Cassy's toast on Now Playing. The README GIF gets it too.
 - Every restart lands in a silence. With no silence in the window, it resumes in the silence closest to the window. It resumes at the pause point only when there is no silence at all or no audio to read.
 - Easy Resume works after a relaunch for downloaded episodes. The pause point and the pause time are kept on the iPhone. When the player no longer holds the audio before the pause, it reads it again from the downloaded file. A streamed episode after a relaunch resumes at the pause point, as today. A log line records where each long-break resume found its audio, so the listener's trial shows whether streams need the same.
 - **Conflict with `podcast_app_concept.md`**: it says Back a Beat "has no setting". The listener decided to add a switch; this change updates that line.
@@ -47,5 +46,4 @@ None.
 - `UserSettings`: one new Bool with a default, so the store migrates without steps and syncs through iCloud like the other settings.
 - `SettingsView`: the Easy Resume switch and footer.
 - Cassy's toast: one more message, which opens Settings at Playback when tapped.
-- `appstore/screenshots/` and `.github/readme/screens.gif`: an eighth panel.
 - `CHANGELOG.md` 1.1, `MARKETING_VERSION` 1.1, `README.md`, `docs/index.html`, `podcast_app_concept.md`.

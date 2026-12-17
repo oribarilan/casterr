@@ -26,7 +26,7 @@
 
 **Ready when you are.** Shows you love land in your Queue. The rest wait in your Inbox and quietly leave if you pass, and when Casterr spots a habit it suggests a rule you can take or leave.
 
-**Easy on the ears.** Back a Beat, voice boost, per-show speed, chapters, and a sleep timer that can stop at the end of an episode.
+**Easy on the ears.** Easy Resume, voice boost, per-show speed, chapters, and a sleep timer that can stop at the end of an episode.
 
 **Bookmarks and notes.** Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them.
 

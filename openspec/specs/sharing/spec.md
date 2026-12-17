@@ -141,7 +141,7 @@ The show page SHALL let the listener share the show: its name and its Podlink pa
 - **THEN** the clip stops at 60 seconds
 
 ### Requirement: Clip edges snap to pauses
-In the clip editor, an edge SHALL snap to the middle of a quiet gap between words, found the way Back a Beat finds them, when it comes within half a second of one, with a light haptic tick. Dragging further MUST free it. The default clip's edges MUST also snap to the nearest gaps when the editor opens. Where no gap is near, an edge MUST move freely.
+In the clip editor, an edge SHALL snap to the middle of a quiet gap between words, found the way Easy Resume finds them, when it comes within half a second of one, with a light haptic tick. Dragging further MUST free it. The default clip's edges MUST also snap to the nearest gaps when the editor opens. Where no gap is near, an edge MUST move freely.
 
 #### Scenario: Snap while dragging
 - **WHEN** the listener drags the start edge to 12:03.6 and there's a pause from 12:03.1 to 12:03.3

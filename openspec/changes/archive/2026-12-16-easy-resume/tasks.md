@@ -23,15 +23,14 @@
 ## 5. Words and release
 
 - [x] 5.1 `podcast_app_concept.md`: the Back a Beat line becomes Easy Resume, with the switch and the windows.
-- [ ] 5.2 After Apple approves 1.1, in its own commit, because the website goes live when main is pushed: `README.md` "Easy on the ears" names Easy Resume, and the `docs/index.html` table row becomes "Scrub back to find your place." / "Easy Resume picks up a few words back, and further after a long break." The website and README keep the same facts (AGENTS.md, Website).
+- [x] 5.2 After Apple approves 1.1, in its own commit, because the website goes live when main is pushed: `README.md` "Easy on the ears" names Easy Resume, and the `docs/index.html` table row becomes "Scrub back to find your place." / "Easy Resume picks up a few words back, and further after a long break." The website and README keep the same facts (AGENTS.md, Website).
 - [x] 5.3 `openspec/device-checks.md`: the open "Back a Beat" checks become Easy Resume checks, with the old 2x and silence checks kept under the new name.
 - [x] 5.4 `MARKETING_VERSION` 1.1 and a 1.1 CHANGELOG section with two lines: "Back a Beat is now Easy Resume, and after a pause it goes back a few words to a real pause between them." and "After a longer break, Easy Resume goes back further, and you can turn that off in Settings."
 - [x] 5.5 Format, lint, the 700-line check, core tests, and the full UI suite.
 - [x] 5.6 Install on the iPhone. Device checks: a quick pause, a pause of a few hours, a downloaded episode paused overnight with the app closed, a streamed episode paused for a few hours with the app left open, the same overnight pause with the switch off, and the toast from Now Playing and from the mini player. Move any check not done to `openspec/device-checks.md`.
-- [ ] 5.7 The eighth screenshot panel, "Paused yesterday? / Casterr catches you up." with Cassy's toast on Now Playing, rendered from the twin like the other seven, as panel 5 in `appstore/screenshots/` (the later panels move up one), and the README GIF rebuilt with it. Commit it with 5.2, after Apple approves 1.1.
 
 ## Workflow follow-up
 
-- With the 1.1 listing, in App Store Connect, when the listener says so: the description's EASY ON THE EARS line names Easy Resume, and the eight screenshots go up in order.
+- With the 1.1 listing, in App Store Connect, when the listener says so: the description's EASY ON THE EARS line names Easy Resume. The seven screenshots stay: Easy Resume works when you press play, so a screenshot can't show it.
 - Not affected: the App Store screenshots, the README GIF, the live teaser, and the social image don't show Back a Beat. The parked 3D teaser (`add-teaser-3d`) has a camera move for an older storyboard's Back a Beat moment; if that change resumes, its storyboard follows the current teaser, which has none.
 - Archive after the listener approves the result, then run `openspec validate --specs --strict`.

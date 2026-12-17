@@ -174,6 +174,31 @@ struct PlayerTests {
         #expect(h.player.currentChapter == nil)
     }
 
+    @Test func progressPartway() async throws {
+        let h = try await Harness()
+        try await h.player.play(h.episodes[0].key)
+        h.engine.onTime?(16 * 60, 40 * 60)
+        #expect(h.player.fractionHeard == 0.4)
+        #expect(h.player.minutesLeft == 24)
+    }
+
+    @Test func progressInTheLastSeconds() async throws {
+        let h = try await Harness()
+        try await h.player.play(h.episodes[0].key)
+        h.engine.onTime?(40 * 60 - 20, 40 * 60)
+        #expect(h.player.minutesLeft == 1)
+        h.engine.onTime?(40 * 60 + 5, 40 * 60)
+        #expect(h.player.fractionHeard == 1)
+        #expect(h.player.minutesLeft == 1)
+    }
+
+    @Test func noProgressWithoutALength() async throws {
+        let h = try await Harness()
+        #expect(h.player.duration == nil)
+        #expect(h.player.fractionHeard == nil)
+        #expect(h.player.minutesLeft == nil)
+    }
+
     @Test func jumpKeepsPlayingOrPaused() async throws {
         let h = try await Harness()
         let episode = try await episodeWithNoteChapters(h)

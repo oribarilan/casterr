@@ -503,7 +503,7 @@ private struct SleepTimerSheet: View {
                             "This chapter", detail: player.chapterProgress.minutesLeft.map { "\($0) min left" },
                             timer: .endOfChapter)
                     }
-                    choice("End of episode", detail: episodeMinutesLeft.map { "\($0) min left" }, timer: .endOfEpisode)
+                    choice("End of episode", detail: player.minutesLeft.map { "\($0) min left" }, timer: .endOfEpisode)
                 }
                 if player.sleepTimer != nil {
                     Button {
@@ -528,10 +528,6 @@ private struct SleepTimerSheet: View {
         case .endOfEpisode: return Text("End")
         default: return Text("Off")
         }
-    }
-
-    private var episodeMinutesLeft: Int? {
-        player.duration.map { max(1, Int((($0 - player.position) / 60).rounded(.up))) }
     }
 
     private func choice(_ title: String, label: String? = nil, detail: String? = nil, timer: SleepTimer) -> some View {

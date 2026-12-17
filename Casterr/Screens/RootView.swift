@@ -113,6 +113,8 @@ extension View {
 }
 
 private struct MiniPlayer: View {
+    /// How far iOS 27 insets the accessory's content above the glass bar's bottom edge, measured in the simulator.
+    private static let barInset: CGFloat = 5.5
     @Environment(Player.self) private var player
     let open: () -> Void
 
@@ -124,7 +126,7 @@ private struct MiniPlayer: View {
                     ArtworkView(url: player.show?.artworkURL, title: player.show?.title ?? "", size: 34)
                     VStack(alignment: .leading) {
                         Text(player.episode?.title ?? "").lineLimit(1)
-                        Text(player.show?.title ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,6 +147,25 @@ private struct MiniPlayer: View {
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
         }
         .padding(.horizontal)
+        .overlay(alignment: .bottomLeading) {
+            if let fraction = player.fractionHeard {
+                GeometryReader { bar in
+                    Rectangle().fill(Color.tangerine)
+                        .frame(width: bar.size.width * fraction, height: 3)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+                // iOS insets the content from the glass bar; reach its bottom edge. The bar clips the ends round.
+                .padding(.bottom, -Self.barInset)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// The show, then the minutes left once the length is known: "Planet Money · 23 min left".
+    private var caption: String {
+        let show = player.show?.title ?? ""
+        return player.minutesLeft.map { "\(show) · \($0) min left" } ?? show
     }
 }
 

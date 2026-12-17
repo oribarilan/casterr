@@ -50,6 +50,12 @@ final class NowPlayingTests: UITestCase {
         pause.tap()
         let bar = app.buttons["Play"].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let minutesLeft = NSPredicate(format: "label ENDSWITH ' min left'")
+        XCTAssertEqual(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: minutesLeft, object: app.buttons["miniPlayer"])], timeout: 5),
+            .completed, "the mini player reads \(app.buttons["miniPlayer"].label)")
+        snapshot("Mini Player Progress")
         let playFrame = bar.frame
         let points = [
             ("beside the play button", CGPoint(x: playFrame.minX - 14, y: playFrame.midY)),

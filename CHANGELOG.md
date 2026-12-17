@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.2
+
+- The mini player shows how far into the episode you are and how many minutes are left.
+
 ## 1.1
 
 - Back a Beat is now Easy Resume, and after a pause it goes back a few words to a real pause between them.

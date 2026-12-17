@@ -24,7 +24,7 @@ The MVP works when I delete my current podcast app and don't go back. After that
 
 ## Look and feel
 
-Casterr is warm and a little funny. The accent is tangerine orange, titles use heavy rounded type (SF Pro Rounded), and show art appears in every list, on a Shows grid, on the show page, and in the mini player. Now Playing is tinted by the show's artwork. The copy is warm and witty in one voice, with no setting: an empty Queue says "Silence. Lovely, but let's fix that."
+Casterr is warm and a little funny. The accent is tangerine orange, titles use heavy rounded type (SF Pro Rounded), and show art appears in every list, on a Shows grid, on the show page, and in the mini player, which also shows how far along you are with a thin line on its bottom edge and the minutes left. Now Playing is tinted by the show's artwork. The copy is warm and witty in one voice, with no setting: an empty Queue says "Silence. Lovely, but let's fix that."
 
 The app icon is Cassy, tilted like a sticker, on a tangerine gradient. In dark mode she turns a light orange on a dark ground. It's an Icon Composer file, `Casterr/AppIcon.icon`, so iOS draws the tinted and clear versions from its layers.
 

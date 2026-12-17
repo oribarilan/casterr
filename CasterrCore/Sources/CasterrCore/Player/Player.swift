@@ -183,6 +183,16 @@ public final class Player {
         chapterProgress.current.map { chapters[$0] }
     }
 
+    /// How much of the episode has been heard, 0 to 1. Nil while the length is unknown.
+    public var fractionHeard: Double? {
+        duration.flatMap { $0 > 0 ? min(max(position / $0, 0), 1) : nil }
+    }
+
+    /// Whole minutes left in the episode, rounded up and at least 1. Nil while the length is unknown.
+    public var minutesLeft: Int? {
+        duration.map { max(1, Int((($0 - position) / 60).rounded(.up))) }
+    }
+
     /// Stops and forgets the episode if it's the one loaded, for when it's deleted. Nothing else starts.
     public func unload(_ key: EpisodeKey) {
         guard episode?.key == key else { return }

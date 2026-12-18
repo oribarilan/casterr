@@ -1,0 +1,10 @@
+{"version": 1, "count": 8, "shows": [
+  {"name": "Tape Hiss & Friends", "feed": "https://example.com/tape-hiss.xml", "id": "111"},
+  {"name": "כאן תרבות", "feed": "https://example.com/kan.xml", "id": "222"},
+  {"name": "The Daily", "feed": "", "id": "1200361736"},
+  {"name": "Up First", "feed": "", "id": "1222114325"},
+  {"name": "Members Only", "feed": "", "id": ""},
+  {"name": "כאן תרבות", "feed": "https://example.com/kan.xml", "id": "222"},
+  {"name": "Old Radio", "feed": "http://example.com/old.xml", "id": 333},
+  {"name": "Not a Feed", "feed": "ftp://example.com/x.xml"}
+]}

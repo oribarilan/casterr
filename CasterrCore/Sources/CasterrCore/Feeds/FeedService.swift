@@ -152,6 +152,34 @@ public struct FeedService: Sendable {
         return report
     }
 
+    /// Follows the shows chosen in the Apple Podcasts import list, several at a time. A starred show follows at
+    /// Auto-queue and gets its star, as it does from Find Shows. One show that fails doesn't stop the others.
+    public func importShows(_ shows: [DirectoryShow], starring starred: Set<String>) async -> OPMLImportReport {
+        let results = await forEach(shows) { show -> (DirectoryShow, Result<SubscribeOutcome, any Error>) in
+            let star = starred.contains(show.id)
+            do {
+                let outcome = try await subscribe(to: show.feedURL, level: star ? .autoQueue : .inbox)
+                if star, let key = ShowKey(feedURL: show.feedURL) { try await library.setStarred(key, true) }
+                return (show, .success(outcome))
+            } catch {
+                return (show, .failure(error))
+            }
+        }
+        var report = OPMLImportReport()
+        // In the list's order, not the order the feeds answered.
+        let order = Dictionary(shows.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (show, result) in results.sorted(by: { order[$0.0.id, default: 0] < order[$1.0.id, default: 0] }) {
+            switch result {
+            case .success(.subscribed(let key)): report.subscribed.append(key)
+            case .success(.alreadySubscribed(let key)): report.alreadySubscribed.append(key)
+            case .failure(let error):
+                report.failures.append(
+                    .init(title: show.title, url: show.feedURL.absoluteString, reason: Self.describe(error)))
+            }
+        }
+        return report
+    }
+
     /// Refreshes every subscribed feed and triages its new episodes, then expires the Inbox.
     /// A failing feed records its error and doesn't stop the others. Returns what moved.
     /// `progress` hears how many shows are checked out of how many, starting at 0.

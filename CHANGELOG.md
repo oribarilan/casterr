@@ -5,6 +5,7 @@ What's new in each version of Casterr, newest first. The app shows these lines i
 ## 1.2
 
 - The mini player shows how far into the episode you are and how many minutes are left.
+- Bring your shows from Apple Podcasts with a shortcut: choose which to follow and star, then import them in one tap.
 
 ## 1.1
 

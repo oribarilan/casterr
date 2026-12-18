@@ -66,8 +66,19 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { model.whatsNew != nil }, set: { if !$0 { model.whatsNew = nil } })) {
             WhatsNewView(releases: model.whatsNew ?? [])
         }
+        .applePodcastsImport(active: !showingOnboarding && !showingNowPlaying)
+        .sheet(item: $model.appleImportReport) { ImportReportView(report: $0) }
+        // The shortcut can bring the listener back while Now Playing is open.
+        .onChange(of: model.applePodcastsImport == nil) { _, closed in
+            if !closed { showingNowPlaying = false }
+        }
         .fullScreenCover(isPresented: $showingOnboarding) {
             OnboardingView {
+                hasSeenOnboarding = true
+                showingOnboarding = false
+            }
+            // Onboarding is over the tabs, so it presents the import itself, and Import ends it.
+            .applePodcastsImport(active: true) {
                 hasSeenOnboarding = true
                 showingOnboarding = false
             }

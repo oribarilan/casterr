@@ -171,6 +171,41 @@ struct OPMLImportTests {
     }
 }
 
+struct AppleImportTests {
+    private func show(_ address: String, id: String) -> DirectoryShow {
+        DirectoryShow(id: id, title: id, author: nil, artworkURL: nil, feedURL: url(address))
+    }
+
+    @Test func followsTheChosenShowsAndStarsTheStarredOne() async throws {
+        let (service, library) = try makeService()
+        let report = await service.importShows(
+            [show("https://example.com/a.xml", id: "a"), show("https://example.com/b.xml", id: "b")], starring: ["b"])
+        #expect(report.subscribed.count == 2)
+        let starred = try await library.subscriptions().filter(\.starred).map(\.showKey)
+        #expect(starred == [ShowKey(feedURL: url("https://example.com/b.xml"))!])
+    }
+
+    @Test func showsLeftOutStayUnfollowed() async throws {
+        let (service, library) = try makeService()
+        _ = await service.importShows([show("https://example.com/a.xml", id: "a")], starring: [])
+        #expect(
+            try await library.subscriptions().map(\.showKey) == [ShowKey(feedURL: url("https://example.com/a.xml"))!])
+    }
+
+    @Test func oneFailingFeedDoesNotStopTheRest() async throws {
+        let (service, library) = try makeService()
+        let report = await service.importShows(
+            [
+                show("https://example.com/a.xml", id: "a"), show("https://example.com/offline.xml", id: "off"),
+                show("https://example.com/c.xml", id: "c"),
+            ], starring: ["off"])
+        #expect(report.subscribed.count == 2)
+        #expect(report.failures.map(\.title) == ["off"])
+        #expect(report.failures.first?.reason == "Couldn't reach the feed")
+        #expect(try await library.subscriptions().count == 2)
+    }
+}
+
 struct RefreshTests {
     @Test func oneFailingFeedDoesNotStopTheOthers() async throws {
         let (service, library) = try makeService()

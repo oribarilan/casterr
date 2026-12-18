@@ -153,3 +153,51 @@ struct ApplePodcastsLinkTests {
         await #expect(throws: DirectoryError.unreachable) { try await directory(OfflineStub.self).episode(for: link) }
     }
 }
+
+struct ApplePodcastsLibraryTests {
+    private func library() throws -> ApplePodcastsLibrary {
+        try ApplePodcastsLibrary(json: String(decoding: try fixture("apple-library.json"), as: UTF8.self))
+    }
+
+    @Test func showsKeepTheLibraryOrderOnceEach() throws {
+        let library = try library()
+        #expect(library.version == 1)
+        #expect(library.count == 8)
+        #expect(
+            library.shows.map(\.name) == [
+                "Tape Hiss & Friends", "כאן תרבות", "The Daily", "Up First", "Members Only", "Old Radio", "Not a Feed",
+            ])
+    }
+
+    @Test func emptyAndUnusableValuesBecomeNil() throws {
+        let shows = try library().shows
+        #expect(shows[2].feedURL == nil)
+        #expect(shows[2].appleID == "1200361736")
+        #expect(shows[4].appleID == nil)
+        #expect(shows[5].appleID == "333")
+        #expect(shows[5].feedURL == URL(string: "http://example.com/old.xml"))
+        #expect(shows[6].feedURL == nil)
+    }
+
+    @Test func textThatIsNotAListOfShowsIsUnreadable() {
+        for text in ["", "hello", "{\"shows\": []}", "[1, 2]"] {
+            #expect(throws: ApplePodcastsLibrary.Unreadable()) { try ApplePodcastsLibrary(json: text) }
+        }
+    }
+
+    @Test func lookupFillsMissingFeedsAndSortsTheList() async throws {
+        let followed: Set<ShowKey> = [ShowKey(feedURL: URL(string: "https://example.com/tape-hiss.xml")!)!]
+        let list = await directory(DirectoryStub.self).importList(for: try library(), followed: followed, country: "us")
+        #expect(list.toFollow.map(\.title) == ["כאן תרבות", "The Daily", "Old Radio"])
+        #expect(list.toFollow[1].feedURL == URL(string: "https://feeds.simplecast.com/Sl5CSM3S"))
+        #expect(list.toFollow[1].artworkURL != nil)
+        #expect(list.following.map(\.title) == ["Tape Hiss & Friends"])
+        #expect(list.onlyOnApplePodcasts == ["Up First", "Members Only", "Not a Feed"])
+    }
+
+    @Test func offlineKeepsTheShortcutsFeeds() async throws {
+        let list = await directory(OfflineStub.self).importList(for: try library(), followed: [], country: "us")
+        #expect(list.toFollow.map(\.title) == ["Tape Hiss & Friends", "כאן תרבות", "Old Radio"])
+        #expect(list.onlyOnApplePodcasts.count == 4)
+    }
+}

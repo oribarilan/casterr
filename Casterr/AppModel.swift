@@ -28,6 +28,10 @@ final class AppModel {
     var bookmarksPath: [Route] = []
     /// Cassy's current toast.
     var cassyToast: CassyMessage?
+    /// The Import from Apple Podcasts sheet while it's open: its two steps, then the shows the shortcut sent.
+    var applePodcastsImport: ApplePodcastsImport?
+    /// An Apple Podcasts import where some shows couldn't be followed.
+    var appleImportReport: OPMLImportReport?
     /// How much of a refresh is done, from 0 to 1, while one runs. Nil otherwise.
     private(set) var refreshProgress: Double?
     /// Each running download's share done; nil inside when its size is unknown.

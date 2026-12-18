@@ -57,6 +57,9 @@ struct ShowsView: View {
         .toolbar {
             Menu("Add", systemImage: "plus") {
                 Button("Find Shows", systemImage: "magnifyingglass") { findShows("") }
+                Button("Import from Apple Podcasts", systemImage: "antenna.radiowaves.left.and.right") {
+                    model.applePodcastsImport = .steps
+                }
                 Divider()
                 Button("Add by Feed Address", systemImage: "link") { addingFeed = true }
                 Button("Import OPML File", systemImage: "square.and.arrow.down") { importingOPML = true }
@@ -308,7 +311,7 @@ private struct ShowTile: View {
     }
 }
 
-private struct ImportReportView: View {
+struct ImportReportView: View {
     @Environment(\.dismiss) private var dismiss
     let report: OPMLImportReport
 

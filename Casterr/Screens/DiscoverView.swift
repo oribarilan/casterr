@@ -83,6 +83,7 @@ struct DiscoverView: View {
                     if (starred && inOnboarding) || query.isEmpty {
                         Section { cassyCard }
                     }
+                    if inOnboarding && query.isEmpty && shown.isEmpty { Section { applePodcastsRow } }
                     if let followFailure { FollowFailureMessage(error: followFailure) }
                     Section {
                         if let message {
@@ -172,6 +173,29 @@ struct DiscoverView: View {
         }
         .padding(.vertical, 4)
         .animation(.spring, value: starred)
+    }
+
+    /// Onboarding only, until a show is followed: the way in for listeners coming from Apple Podcasts.
+    private var applePodcastsRow: some View {
+        Button {
+            model.applePodcastsImport = .steps
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.title2)
+                    .foregroundStyle(Color.tangerine)
+                    .frame(width: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Coming from Apple Podcasts?").font(.subheadline.weight(.heavy))
+                    Text("Bring your shows.").font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("applePodcastsRow")
     }
 
     private func row(_ show: DirectoryShow) -> some View {

@@ -44,15 +44,7 @@ public struct AppleDirectory: Sendable {
         let chart: Chart
         do { chart = try await get(chartURL) } catch { chart = try await get(chartURL) }
         let ids = chart.feed.results.map(\.id)
-        guard !ids.isEmpty else { return [] }
-        var lookup = URLComponents(string: "https://itunes.apple.com/lookup")!
-        lookup.queryItems = [
-            URLQueryItem(name: "id", value: ids.joined(separator: ",")),
-            URLQueryItem(name: "entity", value: "podcast"),
-            URLQueryItem(name: "country", value: country),
-        ]
-        let found: ITunesResults = try await get(lookup.url!)
-        let byID = Dictionary(found.shows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = try await shows(ids: ids, country: country)
         return ids.compactMap { byID[$0] }
     }
 
@@ -70,7 +62,7 @@ public struct AppleDirectory: Sendable {
         return found.shows
     }
 
-    private func get<T: Decodable>(_ url: URL) async throws(DirectoryError) -> T {
+    func get<T: Decodable>(_ url: URL) async throws(DirectoryError) -> T {
         do {
             let (data, response) = try await session.data(from: url)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
@@ -89,7 +81,7 @@ private struct Chart: Decodable {
     var feed: Feed
 }
 
-private struct ITunesResults: Decodable {
+struct ITunesResults: Decodable {
     struct Result: Decodable {
         var collectionId: Int?
         var collectionName: String?

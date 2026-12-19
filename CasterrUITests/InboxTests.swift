@@ -7,7 +7,8 @@ final class InboxTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-fastClock", "-hasSeenOnboarding", "YES",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-fastClock",
+            "-hasSeenOnboarding", "YES",
         ]
         app.launch()
 
@@ -83,7 +84,8 @@ final class InboxTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-fastClock", "-ruleThresholdOne", "-hasSeenOnboarding",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-fastClock",
+            "-ruleThresholdOne", "-hasSeenOnboarding",
             "YES",
         ]
         app.launch()
@@ -122,7 +124,10 @@ final class InboxTests: UITestCase {
     func testInboxCard() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         app.tabBars.buttons["Shows"].tap()
@@ -164,7 +169,8 @@ final class InboxTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-fastClock", "-hasSeenOnboarding", "YES", "-hasSeenTip.inboxCardSwipe", "NO",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-fastClock", "-hasSeenOnboarding", "YES",
+            "-hasSeenTip.inboxCardSwipe", "NO",
         ]
         app.launch()
 

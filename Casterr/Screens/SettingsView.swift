@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The sections of Settings, so a link can open it at the right one.
 enum SettingsSection: Hashable {
-    case inbox, downloads, playback, buttons
+    case inbox, downloads, playback, buttons, notifications
 }
 
 /// Global defaults: how long episodes wait in the Inbox, how many Queue episodes stay downloaded,
@@ -160,6 +160,9 @@ struct SettingsView: View {
                         .accessibilityIdentifier("buttonsFooter")
                 }
                 .id(SettingsSection.buttons)
+
+                NotificationsSection(background: rowBackground(.notifications))
+                    .id(SettingsSection.notifications)
 
                 Section {
                     LabeledContent("Downloaded episodes", value: downloadsSize.formatted(.byteCount(style: .file)))

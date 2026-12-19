@@ -4,19 +4,38 @@ import SwiftUI
 ///
 /// Mark the control with `.cassyTipTarget(_:)`, host tips on the screen with `.cassyTips(_:)`,
 /// and create the tip with `CassyTip.once(_:target:text:)` at the moment the listener needs it.
-/// The tip closes with its ✕ or a tap anywhere else, and never shows again.
+/// The tip closes with its ✕ or a tap anywhere else, and never shows again. A tap on the target also
+/// reaches the control.
 struct CassyTip: Equatable {
     /// Names the tip, so it shows once per install.
     let id: String
     /// The `cassyTipTarget` it points at.
     let target: String
     let text: String
+    /// A bold first line, for a tip that asks something.
+    var title: String?
+    /// A question's two answers, in place of the ✕.
+    var buttons: Buttons?
+
+    /// Two answers. A tap outside the tip counts as the second.
+    struct Buttons {
+        let yes: String
+        let no: String
+        /// Hears true for `yes`.
+        let answer: (Bool) -> Void
+    }
 
     /// The tip, if it hasn't been shown before. Creating it counts as showing it.
-    static func once(_ id: String, target: String, text: String) -> CassyTip? {
+    static func once(
+        _ id: String, target: String, text: String, title: String? = nil, buttons: Buttons? = nil
+    ) -> CassyTip? {
         guard !hasShown(id) else { return nil }
         markShown(id)
-        return CassyTip(id: id, target: target, text: text)
+        return CassyTip(id: id, target: target, text: text, title: title, buttons: buttons)
+    }
+
+    static func == (a: CassyTip, b: CassyTip) -> Bool {
+        a.id == b.id && a.target == b.target && a.text == b.text && a.title == b.title
     }
 
     static func hasShown(_ id: String) -> Bool {
@@ -39,23 +58,59 @@ private struct CassyTipAnchors: PreferenceKey {
     }
 }
 
+/// The showing tip's target, and how a tap on it closes the tip.
+private struct CassyTipTap {
+    let target: String
+    let close: () -> Void
+}
+
+extension EnvironmentValues {
+    @Entry fileprivate var cassyTipTap: CassyTipTap?
+}
+
 extension View {
     /// Makes this view a place a tip can point at.
     func cassyTipTarget(_ name: String) -> some View {
-        anchorPreference(key: CassyTipAnchors.self, value: .bounds) { [name: $0] }
+        modifier(CassyTipTarget(name: name))
     }
 
     /// Shows `tip` over this view, pointing at its target while the target is on screen.
     func cassyTips(_ tip: Binding<CassyTip?>) -> some View {
-        overlayPreferenceValue(CassyTipAnchors.self) { anchors in
+        environment(
+            \.cassyTipTap,
+            tip.wrappedValue.map { current in
+                CassyTipTap(target: current.target) { close(tip, current, yes: false) }
+            }
+        )
+        .overlayPreferenceValue(CassyTipAnchors.self) { anchors in
             GeometryReader { proxy in
                 if let current = tip.wrappedValue, let anchor = anchors[current.target] {
-                    CassyTipLayer(tip: current, target: proxy[anchor], area: proxy.size) {
-                        withAnimation(.easeOut(duration: 0.15)) { tip.wrappedValue = nil }
+                    CassyTipLayer(tip: current, target: proxy[anchor], area: proxy.size) { yes in
+                        close(tip, current, yes: yes)
                     }
                 }
             }
         }
+    }
+}
+
+/// Closes `current`, unless the control's own action already put another tip in its place.
+@MainActor
+private func close(_ tip: Binding<CassyTip?>, _ current: CassyTip, yes: Bool) {
+    if tip.wrappedValue == current { withAnimation(.easeOut(duration: 0.15)) { tip.wrappedValue = nil } }
+    current.buttons?.answer(yes)
+}
+
+/// Reports a target's place, and closes the tip that points at it when the listener taps it.
+private struct CassyTipTarget: ViewModifier {
+    let name: String
+    @Environment(\.cassyTipTap) private var tap
+
+    func body(content: Content) -> some View {
+        content
+            .anchorPreference(key: CassyTipAnchors.self, value: .bounds) { [name: $0] }
+            .simultaneousGesture(
+                TapGesture().onEnded { tap?.close() }, including: tap?.target == name ? .all : .subviews)
     }
 }
 
@@ -64,20 +119,22 @@ private struct CassyTipLayer: View {
     let tip: CassyTip
     let target: CGRect
     let area: CGSize
-    let close: () -> Void
+    /// Hears true only for a question's first answer.
+    let close: (Bool) -> Void
 
-    private let width: CGFloat = 250
     private let margin: CGFloat = 12
 
     var body: some View {
-        let below = target.maxY + 120 < area.height
+        let width: CGFloat = tip.buttons == nil ? 250 : 290
+        let below = target.maxY + (tip.buttons == nil ? 120 : 200) < area.height
         let x = min(max(target.midX - width / 2, margin), area.width - width - margin)
         ZStack(alignment: .topLeading) {
+            // The hole lets a tap on the target reach the control.
             Color.clear
-                .contentShape(.rect)
-                .onTapGesture(perform: close)
+                .contentShape(Outside(hole: target), eoFill: true)
+                .onTapGesture { close(false) }
                 .accessibilityHidden(true)
-            CassyTipBubble(text: tip.text, tailX: target.midX - x, tailOnTop: below, close: close)
+            CassyTipBubble(tip: tip, tailX: target.midX - x, tailOnTop: below, close: close)
                 .frame(width: width)
                 .fixedSize(horizontal: false, vertical: true)
                 .alignmentGuide(.leading) { _ in -x }
@@ -87,27 +144,67 @@ private struct CassyTipLayer: View {
     }
 }
 
+/// The whole area except `hole`, with an even-odd fill.
+private struct Outside: Shape {
+    let hole: CGRect
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        path.addRect(hole)
+        return path
+    }
+}
+
 /// The sticker bubble: cream fill, dark outline, hard orange shadow, a tail, and a ✕ in faded ink, readable in dark mode too.
 private struct CassyTipBubble: View {
-    let text: String
+    let tip: CassyTip
     let tailX: CGFloat
     let tailOnTop: Bool
-    let close: () -> Void
+    let close: (Bool) -> Void
 
     var body: some View {
         let shape = TipShape(tailX: tailX, tailOnTop: tailOnTop)
-        HStack(alignment: .top, spacing: 8) {
-            Text(text)
-                .font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    if let title = tip.title {
+                        Text(title).font(.subheadline.weight(.bold))
+                    }
+                    Text(tip.text)
+                        .font(tip.title == nil ? .subheadline.weight(.semibold) : .subheadline)
+                }
                 .foregroundStyle(Color.onTangerine)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Dismiss tip", systemImage: "xmark", action: close)
-                .labelStyle(.iconOnly)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(Color.onTangerine.opacity(0.6))
-                .frame(width: 22, height: 22)
-                .background(Color.onTangerine.opacity(0.1), in: .circle)
+                if tip.buttons == nil {
+                    Button("Dismiss tip", systemImage: "xmark") { close(false) }
+                        .labelStyle(.iconOnly)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.onTangerine.opacity(0.6))
+                        .frame(width: 22, height: 22)
+                        .background(Color.onTangerine.opacity(0.1), in: .circle)
+                        .buttonStyle(.plain)
+                }
+            }
+            if let buttons = tip.buttons {
+                HStack(spacing: 8) {
+                    Button {
+                        close(true)
+                    } label: {
+                        Text(buttons.yes).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .foregroundStyle(Color.onTangerine)
+                    .background(Color.tangerine, in: .capsule)
+                    Button {
+                        close(false)
+                    } label: {
+                        Text(buttons.no).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .foregroundStyle(Color.onTangerine)
+                    .background(Color.onTangerine.opacity(0.08), in: .capsule)
+                }
+                .font(.subheadline.weight(.semibold))
                 .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.top, tailOnTop ? TipShape.tail + 10 : 10)

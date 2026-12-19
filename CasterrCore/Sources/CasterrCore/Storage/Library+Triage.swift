@@ -26,8 +26,12 @@ extension Library {
         for episode in fresh where try state(episode.key) == nil {
             try relocate(state(episode.key, creating: true)!, to: destination.place, reason: destination.reason)
             switch destination.place {
-            case .inbox: summary.arrived += 1
-            case .queue: summary.queued += 1
+            case .inbox:
+                summary.arrived += 1
+                summary.placed.append(episode.key)
+            case .queue:
+                summary.queued += 1
+                summary.placed.append(episode.key)
             case .archive: summary.skipped += 1
             }
         }

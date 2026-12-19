@@ -182,3 +182,7 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 - [ ] Quit Casterr. Online, share an Apple Podcasts episode link to Casterr: the card says "Up next in your Queue". Turn on flight mode and open Casterr: nothing is queued yet. Turn flight mode off, go to the Home Screen and open Casterr again: the episode plays next.
 - [ ] Open Casterr's Settings: the iCloud Sync row reads On. In the iOS Settings app, tap your name, then iCloud, and turn Casterr off. Back in Casterr's Settings, the row reads Off, and a show you follow now doesn't appear on your other iPhone. Turn Casterr back on: the row reads On.
 - [ ] Play a followed show's episode, then turn on flight mode, quit Casterr and open it again: the lock screen shows the show's art.
+
+## Starred-show notifications
+
+- [ ] Run a Debug build from Xcode on the iPhone. Star a show, tap Notify Me and allow notifications. Wait for a new episode of that show, or follow a show that publishes often. Go to the Home Screen, pause in the debugger and run `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"casterr.refresh"]`, then continue: a notification "New from" the show arrives with the episode title, and a tap opens the show's page.

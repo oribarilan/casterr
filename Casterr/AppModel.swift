@@ -59,6 +59,9 @@ final class AppModel {
     var openingBookmark: OpenBookmark?
     /// A Settings section a toast asked to open, from Now Playing too.
     var openingSettings: SettingsSection?
+    /// A show whose notification the listener tapped, to open in the Shows tab.
+    var openingShow: ShowKey?
+    @ObservationIgnored let notifications = Notifications()
     // One counter per area, bumped after a change to it. Each is its own property, so a screen that reads
     // one counter isn't redrawn when another moves. Screens read them through `revision(_:)`.
     private(set) var followsRevision = 0
@@ -72,7 +75,7 @@ final class AppModel {
     @ObservationIgnored private var nowPlaying: MediaSession<NowPlayingBridge>?
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     /// The running refresh, which later callers wait for.
-    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var refreshTask: Task<RefreshSummary?, Never>?
     /// Syncs downloads and keeps show art after the last refresh.
     @ObservationIgnored private var afterRefreshTask: Task<Void, Never>?
     /// The app is opening for the first time or coming back from the background, so becoming active refreshes.
@@ -93,6 +96,8 @@ final class AppModel {
             PauseMemory().forget()
             FollowFailures().forget()
             UserDefaults.standard.removeObject(forKey: "hasSeenTip.easyResume")
+            UserDefaults.standard.removeObject(forKey: "hasSeenTip.\(Notifications.tipID)")
+            UserDefaults.standard.removeObject(forKey: Notifications.switchKey)
         }
         feeds = FeedService(library: library)
         let store = try DownloadStore.standard()
@@ -117,6 +122,8 @@ final class AppModel {
             // UI tests: one expiry is enough for the Ignored card.
             Task { [library] in await library.useRuleThresholds(.init(autoQueue: 1, ignored: 1)) }
         }
+        notifications.open = { [weak self] in self?.openingShow = $0 }
+        notifications.openSettings = { [weak self] in self?.openingSettings = .notifications }
         startNowPlaying()
         observeAudioSession()
         observeDownloadProgress(progressUpdates)
@@ -133,21 +140,27 @@ final class AppModel {
 
     /// Refreshes the feeds, then, when `announce` is on and something moved, Cassy sums it up. Tapping her opens
     /// the Inbox. A call during a refresh waits for that one. Downloads sync and show art follow in their own task.
-    func refresh(announce: Bool = true) async {
-        if let refreshTask { return await refreshTask.value }
+    /// Returns what moved, or nil when the refresh failed or joined one already running.
+    @discardableResult
+    func refresh(announce: Bool = true) async -> RefreshSummary? {
+        if let refreshTask {
+            _ = await refreshTask.value
+            return nil
+        }
         let task = Task {
-            await refreshFeeds(announce: announce)
+            let summary = await refreshFeeds(announce: announce)
             refreshTask = nil
             afterRefreshTask = Task {
                 await syncDownloads()
                 await keepShowArt()
             }
+            return summary
         }
         refreshTask = task
-        await task.value
+        return await task.value
     }
 
-    private func refreshFeeds(announce: Bool) async {
+    private func refreshFeeds(announce: Bool) async -> RefreshSummary? {
         refreshProgress = 0
         defer { refreshProgress = nil }
         let summary = try? await feeds.refreshAll { [weak self] done, total in
@@ -165,6 +178,7 @@ final class AppModel {
                 self?.queuePath = [.inbox]
             }
         }
+        return summary
     }
 
     /// Keeps the followed shows' art on the device, so it shows offline, and deletes the art of the rest.
@@ -178,7 +192,9 @@ final class AppModel {
     func backgroundRefresh() async {
         Self.log.info("Background refresh started")
         await scheduleBackgroundRefresh()
-        await refresh(announce: false)
+        if let summary = await refresh(announce: false) {
+            await notifications.post(for: summary.placed, from: library)
+        }
         // iOS may suspend the app when this returns, so the downloads must start first.
         await afterRefreshTask?.value
     }
@@ -417,6 +433,16 @@ final class AppModel {
         refreshOnActive = true
         await scheduleBackgroundRefresh()
         try? await player.saveProgress()
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting"),
+            ProcessInfo.processInfo.environment["NOTIFY_FIXTURE"] != nil
+        {
+            // UI tests can't wait for iOS's background refresh: post as if each show's newest episode just arrived.
+            var placed: [EpisodeKey] = []
+            for show in (try? await library.subscriptions()) ?? [] {
+                if let newest = try? await library.episodes(of: show.showKey).first { placed.append(newest.key) }
+            }
+            await notifications.post(for: placed, from: library)
+        }
     }
 
     /// Reloads views when a download lands, syncs when the Player's episode changes, offers more when the Queue runs out,

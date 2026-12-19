@@ -8,18 +8,21 @@ public struct RefreshSummary: Equatable, Sendable {
     public var skipped = 0
     /// Inbox episodes that expired.
     public var expired = 0
+    /// The new episodes put in the Queue or the Inbox, oldest first within each show, for notifications.
+    public var placed: [EpisodeKey] = []
 
-    public init(arrived: Int = 0, queued: Int = 0, skipped: Int = 0, expired: Int = 0) {
+    public init(arrived: Int = 0, queued: Int = 0, skipped: Int = 0, expired: Int = 0, placed: [EpisodeKey] = []) {
         self.arrived = arrived
         self.queued = queued
         self.skipped = skipped
         self.expired = expired
+        self.placed = placed
     }
 
     public static func + (a: RefreshSummary, b: RefreshSummary) -> RefreshSummary {
         RefreshSummary(
             arrived: a.arrived + b.arrived, queued: a.queued + b.queued,
-            skipped: a.skipped + b.skipped, expired: a.expired + b.expired)
+            skipped: a.skipped + b.skipped, expired: a.expired + b.expired, placed: a.placed + b.placed)
     }
 
     /// Cassy's line, e.g. "3 new episodes. I queued 1 and removed 2 old ones from your Inbox." Nil when nothing moved.

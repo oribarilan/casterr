@@ -5,7 +5,10 @@ final class ShowsTests: UITestCase {
     func testScreens() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         // Queue is the home screen; empty state links to shows.
@@ -161,7 +164,10 @@ final class ShowsTests: UITestCase {
     func testFindMoreShows() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         app.tabBars.buttons["Shows"].tap()
@@ -256,7 +262,10 @@ final class ShowsTests: UITestCase {
     func testSearchPodcastsFirst() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         app.tabBars.buttons["Shows"].tap()
         subscribe(to: feed)
@@ -279,7 +288,8 @@ final class ShowsTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES", "-chartCountry", "il",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES", "-chartCountry", "il",
         ]
         app.launch()
         app.tabBars.buttons["Shows"].tap()
@@ -323,7 +333,8 @@ final class ShowsTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenTip.star", "YES", "-hasSeenOnboarding", "NO",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenTip.star",
+            "YES", "-hasSeenOnboarding", "NO",
         ]
         app.launch()
         // Onboarding's Find Shows stays open after a follow, unlike the Shows tab, which then shows the grid.
@@ -369,7 +380,10 @@ final class ShowsTests: UITestCase {
     func testShowOlderEpisodes() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         app.tabBars.buttons["Shows"].tap()
         subscribe(to: feed)
@@ -402,7 +416,8 @@ final class ShowsTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES", "-AppleLocale", "en_IL",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES", "-AppleLocale", "en_IL",
         ]
         app.launch()
         app.tabBars.buttons["Shows"].tap()

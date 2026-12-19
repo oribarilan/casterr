@@ -343,3 +343,58 @@ struct StarStoreTests {
         #expect(try await level(library)! == (.autoQueue, false))
     }
 }
+
+struct PlacedEpisodeTests {
+    @Test func queuedAndInboxEpisodesAreReported() async throws {
+        let library = try await subscribed(to: [showA, showB])
+        try await library.setLevel(showA, to: .autoQueue)
+        try await library.saveFeed(feed(1...5), for: showA)
+        try await library.saveFeed(feed(1...4), for: showB)
+        let a = try await library.triage(showA)
+        let b = try await library.triage(showB)
+        #expect(a.placed == [episode(4), episode(5)])
+        #expect(b.placed == [episode(4, of: showB)])
+        #expect((a + b).placed == [episode(4), episode(5), episode(4, of: showB)])
+    }
+
+    @Test func skippedEpisodesAreNotReported() async throws {
+        let library = try await subscribed()
+        try await library.setLevel(showA, to: .skip)
+        try await library.saveFeed(feed(1...4), for: showA)
+        let summary = try await library.triage(showA)
+        #expect(summary.skipped == 1)
+        #expect(summary.placed.isEmpty)
+    }
+
+    @Test func anUnchangedFeedReportsNothing() async throws {
+        let library = try await subscribed(episodes: 200)
+        #expect(try await library.triage(showA).placed.isEmpty)
+    }
+
+    @Test func aFirstTriageReportsNothing() async throws {
+        let library = try Library.open(inMemory: true)
+        try await library.addSubscription(showA, feedURL: URL(string: showA.rawValue)!)
+        try await library.saveFeed(feed(1...5), for: showA)
+        #expect(try await library.triage(showA).placed.isEmpty)
+    }
+}
+
+struct NewEpisodeAlertTests {
+    @Test func onlyStarredShowsGetAlerts() async throws {
+        let library = try await subscribed(to: [showA, showB])
+        try await library.setStarred(showA, true)
+        try await library.saveFeed(feed(1...4), for: showA)
+        try await library.saveFeed(feed(1...4), for: showB)
+        let placed = try await library.triage(showA) + library.triage(showB)
+        #expect(placed.placed.count == 2)
+        let alerts = try await library.newEpisodeAlerts(for: placed.placed)
+        #expect(
+            alerts == [NewEpisodeAlert(episode: episode(4), show: showA, title: "New from Show", body: "Episode 4")])
+    }
+
+    @Test func nothingPlacedMeansNoAlerts() async throws {
+        let library = try await subscribed()
+        try await library.setStarred(showA, true)
+        #expect(try await library.newEpisodeAlerts(for: []).isEmpty)
+    }
+}

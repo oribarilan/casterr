@@ -17,6 +17,7 @@ struct ShowsView: View {
     @State private var importError: String?
     /// The show whose Unfollow, chosen from its tile's menu, waits for the listener to confirm.
     @State private var unfollowing: Row?
+    @State private var tip: CassyTip?
     /// How many of that show's episodes are queued, read when Unfollow is chosen.
     @State private var unfollowQueued = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,6 +51,7 @@ struct ShowsView: View {
                     if !query.isEmpty { searchPodcastsRow }
                 }
                 .background(Color(.systemGroupedBackground))
+                .cassyTips($tip)
             }
         }
         .searchable(text: $query, prompt: "Search shows")
@@ -124,6 +126,7 @@ struct ShowsView: View {
         {
             ForEach(rows, id: \.key) { show in
                 NavigationLink(value: Route.show(show.key)) { ShowTile(show: show) }
+                    .cassyTipTarget("tile.\(show.key.rawValue)")
                     .buttonStyle(.plain)
                     // Room around the lifted tile, so its corners don't cut off the title.
                     .contentShape(.contextMenuPreview, .rect(cornerRadius: 16).inset(by: -8))
@@ -166,6 +169,8 @@ struct ShowsView: View {
             if let index = shows.firstIndex(where: { $0.key == show.key }) { shows[index].starred = star }
         }
         Task { await model.change(.follows) { try await model.library.setStarred(show.key, star) } }
+        // The menu has closed by now, so the question points at the tile.
+        tip = model.notifications.tip(starring: star, show: show.title, target: "tile.\(show.key.rawValue)")
     }
 
     /// As on the show page: unfollows, and keeps the feed address so the show's page can follow it again.

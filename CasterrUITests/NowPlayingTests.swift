@@ -6,7 +6,10 @@ final class NowPlayingTests: UITestCase {
     func testAirPlay() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         app.tabBars.buttons["Shows"].tap()
@@ -37,7 +40,10 @@ final class NowPlayingTests: UITestCase {
     func testMiniPlayerOpensFromAnywhere() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         let fixture = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "shared-interview", ofType: "m4a"))
         app.launchEnvironment = ["SHARED_FIXTURE": fixture, "SHARED_FIXTURE_TITLE": "Hi"]
         app.launch()
@@ -76,7 +82,10 @@ final class NowPlayingTests: UITestCase {
     func testCapture() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         app.tabBars.buttons["Shows"].tap()
@@ -295,7 +304,10 @@ final class NowPlayingTests: UITestCase {
     private func openATPNowPlaying() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         app.tabBars.buttons["Shows"].tap()
         subscribe(to: "https://atp.fm/rss")
@@ -343,7 +355,10 @@ final class NowPlayingTests: UITestCase {
     func testHeadphoneButtons() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         app.navigationBars.buttons["Settings"].tap()
         let footer = app.staticTexts["buttonsFooter"]

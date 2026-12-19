@@ -229,6 +229,9 @@ struct DiscoverView: View {
                     show, showing: isStarred != true,
                     touching: isStarred == nil ? DataArea.following : .follows
                 ) { try await star(show, starred: isStarred) }
+                // Replaces the starring tip, if it's showing.
+                tip = model.notifications.tip(
+                    starring: isStarred != true, show: show.title, target: "star.\(show.id)")
             } label: {
                 Label {
                     Text(isStarred == true ? "Unstar" : "Star")

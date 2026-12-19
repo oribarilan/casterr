@@ -45,10 +45,15 @@ public struct BugReport: Sendable {
     public var freezeReports: [Data]
     /// The follows that failed in the last 30 days: kinds and codes only.
     public var failedFollows: [FollowFailures.Failure]
+    /// The "New episodes from starred shows" switch, which stays on the device.
+    public var notifySwitch: Bool
+    /// Whether iOS lets Casterr post notifications.
+    public var notifyAllowed: Bool
 
     public init(
         appVersion: String, build: String, osVersion: String, model: String, details: Details, downloads: Int,
-        freezeReports: [Data], failedFollows: [FollowFailures.Failure] = []
+        freezeReports: [Data], failedFollows: [FollowFailures.Failure] = [], notifySwitch: Bool = false,
+        notifyAllowed: Bool = false
     ) {
         self.appVersion = appVersion
         self.build = build
@@ -58,6 +63,8 @@ public struct BugReport: Sendable {
         self.downloads = downloads
         self.freezeReports = freezeReports
         self.failedFollows = failedFollows
+        self.notifySwitch = notifySwitch
+        self.notifyAllowed = notifyAllowed
     }
 
     public var text: String {
@@ -92,6 +99,7 @@ public struct BugReport: Sendable {
             Easy Resume: \(details.easyResume ? "On" : "Off")
             Double press: \(details.doublePress.title)
             Triple press: \(details.triplePress.title)
+            New episodes from starred shows: \(notifySwitch ? "On" : "Off"), iOS \(notifyAllowed ? "allows" : "doesn't allow") notifications
 
             Counts
             Shows: \(details.shows), starred: \(details.starred)

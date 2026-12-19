@@ -5,7 +5,10 @@ final class SmokeTests: UITestCase {
     @MainActor
     func testSubscribePlayAndQueue() throws {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
 
         app.tabBars.buttons["Shows"].tap()

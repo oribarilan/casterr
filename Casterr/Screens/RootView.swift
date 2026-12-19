@@ -49,6 +49,14 @@ struct RootView: View {
             model.queuePath = [.settings(section)]
             model.openingSettings = nil
         }
+        // A tapped notification opens its show, from Now Playing too.
+        .onChange(of: model.openingShow) { _, show in
+            guard let show else { return }
+            showingNowPlaying = false
+            model.tab = .shows
+            model.showsPath = [.show(show)]
+            model.openingShow = nil
+        }
         .tabViewBottomAccessory(isEnabled: player.episode != nil || model.upNext != nil) {
             if player.episode != nil {
                 MiniPlayer { showingNowPlaying = true }

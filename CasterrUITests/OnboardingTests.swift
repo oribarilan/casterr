@@ -6,7 +6,10 @@ final class OnboardingTests: UITestCase {
     func testOnboarding() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "NO"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "NO",
+        ]
         app.launch()
 
         // One welcome screen, then Find Shows.
@@ -55,7 +58,8 @@ final class OnboardingTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "NO", "-hasSeenTip.star", "NO",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "NO", "-hasSeenTip.star", "NO",
         ]
         app.launch()
 
@@ -81,7 +85,8 @@ final class OnboardingTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
             "-lastSeenVersion", "0.1",
         ]
         app.launch()

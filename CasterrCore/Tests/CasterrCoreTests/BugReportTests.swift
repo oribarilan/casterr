@@ -133,3 +133,18 @@ struct FreezeReportsTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: reports.folder.path).count == 1)
     }
 }
+
+struct BugReportNotificationTests {
+    @Test func listsTheSwitchAndWhatIOSAllows() async throws {
+        let library = try Library.open(inMemory: true)
+        let details = try await library.bugReportDetails()
+        let base = { (on: Bool, allowed: Bool) in
+            BugReport(
+                appVersion: "1.3", build: "1", osVersion: "27.1", model: "iPhone18,1", details: details, downloads: 0,
+                freezeReports: [], notifySwitch: on, notifyAllowed: allowed
+            ).text
+        }
+        #expect(base(true, true).contains("New episodes from starred shows: On, iOS allows notifications"))
+        #expect(base(false, false).contains("New episodes from starred shows: Off, iOS doesn't allow notifications"))
+    }
+}

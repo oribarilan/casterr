@@ -6,7 +6,10 @@ final class SettingsTests: UITestCase {
     func testClearCache() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         // Find Shows keeps both charts and their art.
         app.tabBars.buttons["Shows"].tap()
@@ -40,7 +43,10 @@ final class SettingsTests: UITestCase {
     func testTabTaps() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         let queueTab = app.tabBars.buttons["Queue"]
         let showsTab = app.tabBars.buttons["Shows"]
@@ -85,7 +91,10 @@ final class SettingsTests: UITestCase {
     func testReportABug() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         app.navigationBars["Queue"].buttons["Settings"].tap()
         let row = app.buttons["Report a Bug"]
@@ -115,7 +124,10 @@ final class SettingsTests: UITestCase {
     func testEasyResumeSwitch() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
         app.launch()
         let toggle = app.switches["easyResume"]
         let openSettings = {
@@ -140,7 +152,8 @@ final class SettingsTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", "YES", "-fastClock",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES", "-fastClock",
         ]
         let fixture = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "easy-resume", ofType: "m4a"))
         app.launchEnvironment = ["SHARED_FIXTURE": fixture, "SHARED_FIXTURE_TITLE": "Interview"]

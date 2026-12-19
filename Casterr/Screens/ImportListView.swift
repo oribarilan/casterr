@@ -10,6 +10,7 @@ struct ImportListView: View {
     @State private var starred: Set<String> = []
     /// Counts the taps on each row's star or follow button, keyed "star.<id>" or "follow.<id>", to spin the icon.
     @State private var spins: [String: Int] = [:]
+    @State private var tip: CassyTip?
 
     private var chosen: [DirectoryShow] { list.toFollow.filter { !unfollowed.contains($0.id) } }
 
@@ -39,6 +40,7 @@ struct ImportListView: View {
                 }
             }
         }
+        .cassyTips($tip)
         .navigationTitle("Import Shows")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -72,6 +74,7 @@ struct ImportListView: View {
                     if isStarred { starred.remove(show.id) } else { starred.insert(show.id) }
                     unfollowed.remove(show.id)
                 }
+                tip = model.notifications.tip(starring: !isStarred, show: show.title, target: "star.\(show.id)")
             } label: {
                 Label {
                     Text(isStarred ? "Unstar" : "Star")
@@ -81,6 +84,7 @@ struct ImportListView: View {
                 }
             }
             .accessibilityIdentifier("starButton")
+            .cassyTipTarget("star.\(show.id)")
             Button {
                 if !following { spins["follow.\(show.id)", default: 0] += 1 }
                 withAnimation(.snappy) {

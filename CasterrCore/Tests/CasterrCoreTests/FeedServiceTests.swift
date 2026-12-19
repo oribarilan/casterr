@@ -304,7 +304,9 @@ struct TriageFlowTests {
         _ = try await service.subscribe(to: show)
         try await library.setLevel(key, to: .autoQueue)
         try await library.updateFeedURL(key, to: url("https://example.com/new-episode.xml"))
-        #expect(try await service.refreshAll() == RefreshSummary(queued: 1))
+        let first = try await service.refreshAll()
+        #expect(first == RefreshSummary(queued: 1, placed: first.placed))
+        #expect(first.placed.count == 1)
         #expect(try await service.refreshAll() == RefreshSummary())
     }
 

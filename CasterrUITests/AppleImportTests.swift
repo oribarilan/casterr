@@ -23,7 +23,8 @@ final class AppleImportTests: UITestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding", onboarding ? "NO" : "YES",
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            onboarding ? "NO" : "YES",
         ]
         app.launchEnvironment = ["APPLE_IMPORT_FIXTURE": library]
         app.launch()

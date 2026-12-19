@@ -28,6 +28,7 @@ struct ShowView: View {
     /// Taps that followed or starred the show; a new count spins the button's icon.
     @State private var followSpins = 0
     @State private var starSpins = 0
+    @State private var tip: CassyTip?
     @State private var showingPlayed = false
     /// The newest save, which runs after the ones before it, and how many are still running.
     /// A tap is never dropped: each waits its turn, and the buttons show the latest choice until the last one lands.
@@ -113,6 +114,7 @@ struct ShowView: View {
             }
         }
         .keepsRowSwipes()
+        .cassyTips($tip)
         // The header names the show, so the bar doesn't repeat it.
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -176,6 +178,8 @@ struct ShowView: View {
                         if !wasFollowing { _ = try await model.feeds.subscribe(to: url, level: .autoQueue) }
                         try await model.library.setStarred(showKey, star)
                     }
+                    tip = model.notifications.tip(
+                        starring: star, show: show?.title ?? preview?.title ?? "", target: "starShow")
                 } label: {
                     Image(systemName: starred ? "star.fill" : "star")
                         .spin(from: .degrees(-144), trigger: starSpins)
@@ -185,6 +189,7 @@ struct ShowView: View {
                 .tint(.gray)
                 .accessibilityLabel(starred ? "Starred" : "Star")
                 .accessibilityIdentifier("starShow")
+                .cassyTipTarget("starShow")
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

@@ -225,12 +225,12 @@ public final class Player {
         anchorChapterTimer()
     }
 
-    /// Moves back to the longest quiet gap in the window for how long the listener was away. The audio comes from
+    /// Moves back to a silence before the pause, further back the longer the listener was away. The audio comes from
     /// what the engine heard, or else from the downloaded file; a stream the engine no longer holds stays put.
     private func easyResume(from pause: PauseMemory.Pause) async {
         let seeksBefore = seeks
         let away = now().timeIntervalSince(pause.at)
-        let window = EasyResume.window(isOn: (try? await library.easyResume()) ?? true, away: away)
+        let step = EasyResume.step(isOn: (try? await library.easyResume()) ?? true, away: away)
         let start = max(0, pause.position - EasyResume.lookBack)
         var readings = engine.loudness(from: start, to: pause.position)
         var source = "memory"
@@ -242,7 +242,7 @@ public final class Player {
                 source = readings.isEmpty ? "nowhere" : "memory, in part"
             }
         }
-        let point = EasyResume.resumePoint(pausedAt: pause.position, readings: readings, window: window)
+        let point = EasyResume.resumePoint(pausedAt: pause.position, readings: readings, step: step)
         if away >= 60 * 60 {
             Self.log.info(
                 "Easy Resume after \(Int(away / 60)) min: \(readings.count) readings from \(source, privacy: .public), back \(pause.position - point, format: .fixed(precision: 1)) s"
@@ -250,7 +250,11 @@ public final class Player {
         }
         guard isPlaying, seeks == seeksBefore else { return }
         if point != pause.position { seek(to: point, exact: true) }
-        if window != EasyResume.short, pause.position - point > EasyResume.short.farthest { wentFurtherBackAt = now() }
+        if case .window(let window) = step, window != EasyResume.short,
+            pause.position - point > EasyResume.short.farthest
+        {
+            wentFurtherBackAt = now()
+        }
     }
 
     /// How loud the audio is over the last quarter second, and over the same quarter second a tenth of a second

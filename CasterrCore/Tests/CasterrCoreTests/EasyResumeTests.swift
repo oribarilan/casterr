@@ -16,19 +16,21 @@ func speech(
 }
 
 struct EasyResumeWindowTests {
-    static let cases: [(TimeInterval, EasyResume.Window)] = [
-        (600, EasyResume.short), (3599, EasyResume.short), (3600, EasyResume.middle), (3 * 3600, EasyResume.middle),
-        (8 * 3600 - 1, EasyResume.middle), (8 * 3600, EasyResume.long), (10 * 3600, EasyResume.long),
+    static let cases: [(TimeInterval, EasyResume.Step)] = [
+        (60, .nearest), (299, .nearest), (300, .window(EasyResume.short)), (600, .window(EasyResume.short)),
+        (3599, .window(EasyResume.short)), (3600, .window(EasyResume.middle)), (3 * 3600, .window(EasyResume.middle)),
+        (8 * 3600 - 1, .window(EasyResume.middle)), (8 * 3600, .window(EasyResume.long)),
+        (10 * 3600, .window(EasyResume.long)),
     ]
 
     @Test(arguments: cases)
-    func onGoesFurtherTheLongerAway(away: TimeInterval, window: EasyResume.Window) {
-        #expect(EasyResume.window(isOn: true, away: away) == window)
+    func onGoesFurtherTheLongerAway(away: TimeInterval, step: EasyResume.Step) {
+        #expect(EasyResume.step(isOn: true, away: away) == step)
     }
 
-    @Test(arguments: [600, 3600, 3 * 3600, 10 * 3600] as [TimeInterval])
-    func offAlwaysUsesTheShortWindow(away: TimeInterval) {
-        #expect(EasyResume.window(isOn: false, away: away) == EasyResume.short)
+    @Test(arguments: [60, 600, 3600, 3 * 3600, 10 * 3600] as [TimeInterval])
+    func offAlwaysTakesTheNearestSilence(away: TimeInterval) {
+        #expect(EasyResume.step(isOn: false, away: away) == .nearest)
     }
 
     @Test func theWindows() {
@@ -43,7 +45,7 @@ struct EasyResumeTests {
     let pausedAt: TimeInterval = 1390
 
     private func point(_ readings: [Loudness], _ window: EasyResume.Window = EasyResume.short) -> TimeInterval {
-        EasyResume.resumePoint(pausedAt: pausedAt, readings: readings, window: window)
+        EasyResume.resumePoint(pausedAt: pausedAt, readings: readings, step: .window(window))
     }
 
     @Test func resumesInTheMiddleOfAGap() {
@@ -65,9 +67,10 @@ struct EasyResumeTests {
         #expect(abs(point(readings) - 1389.2) < 0.011)
     }
 
-    @Test func noQuietGapResumesAtThePausePoint() {
-        let readings = speech(from: 1376, to: 1390, quiet: [1386.0...1386.2], quietLevel: 0.2)
-        #expect(point(readings) == pausedAt)
+    @Test func noSilenceResumesAtTheQuietestMomentInTheWindow() {
+        // Music under the voices: the dip at 23:06 isn't quiet enough to be a silence.
+        let readings = speech(from: 1376, to: 1390, quiet: [1386.0...1386.149], quietLevel: 0.2)
+        #expect(abs(point(readings) - 1386.075) < 0.011)
     }
 
     @Test func noReadingsResumesAtThePausePoint() {
@@ -75,7 +78,8 @@ struct EasyResumeTests {
     }
 
     @Test func aGapTooShortDoesNotCount() {
-        #expect(point(speech(from: 1376, to: 1390, quiet: [1386.0...1386.12])) == pausedAt)
+        // If it counted, it would win, being inside the window.
+        #expect(abs(point(speech(from: 1376, to: 1390, quiet: [1386.0...1386.12, 1389.1...1389.29])) - 1389.2) < 0.011)
     }
 
     @Test func quietIsJudgedAgainstTheStretch() {
@@ -86,15 +90,16 @@ struct EasyResumeTests {
     }
 
     @Test func missingReadingsBreakAGap() {
-        let readings = speech(from: 1376, to: 1390, quiet: [1387.0...1387.3])
+        let readings = speech(from: 1376, to: 1390, quiet: [1387.0...1387.3, 1389.1...1389.29])
             .filter { !(1387.1...1387.2).contains($0.time) }
-        #expect(point(readings) == pausedAt)
+        #expect(abs(point(readings) - 1389.2) < 0.011)
     }
 
     @Test func nearTheStartNeverGoesBeforeZero() {
-        #expect(EasyResume.resumePoint(pausedAt: 1, readings: speech(from: 0, to: 1), window: EasyResume.short) == 1)
+        #expect(
+            EasyResume.resumePoint(pausedAt: 1, readings: speech(from: 0, to: 1), step: .window(EasyResume.short)) == 1)
         let early = speech(from: 0, to: 4, quiet: [0.5...0.7])
-        let point = EasyResume.resumePoint(pausedAt: 4, readings: early, window: EasyResume.long)
+        let point = EasyResume.resumePoint(pausedAt: 4, readings: early, step: .window(EasyResume.long))
         #expect(point >= 0 && abs(point - 0.6) < 0.011)
     }
 
@@ -138,12 +143,14 @@ struct EasyResumeTests {
     }
 
     @Test func aGapOneSliceShorterDoesNotCount() {
-        #expect(point(speech(from: 1376, to: 1390, quiet: [1387.0...1387.139])) == pausedAt)
+        #expect(
+            abs(point(speech(from: 1376, to: 1390, quiet: [1387.0...1387.139, 1389.1...1389.29])) - 1389.2) < 0.011)
     }
 
     @Test func stopsInsideWordsDoNotCount() {
         let stops = stride(from: 1376.2, to: 1389.9, by: 0.3).map { $0...($0 + 0.08) }
-        #expect(point(speech(from: 1376, to: 1390, quiet: stops)) == pausedAt)
+        // Only the stop that runs into the real gap at 23:09.1 forms a silence.
+        #expect(abs(point(speech(from: 1376, to: 1390, quiet: stops + [1389.1...1389.29])) - 1389.2) < 0.011)
     }
 
     /// Readings spaced as the app's audio tap spaces them at `rate`: whole frames per slice.
@@ -165,7 +172,10 @@ struct EasyResumeTests {
 
     @Test func neverResumesAfterThePausePoint() {
         var generator = SystemRandomNumberGenerator()
-        for window in [EasyResume.short, EasyResume.middle, EasyResume.long] {
+        let steps: [EasyResume.Step] = [
+            .nearest, .window(EasyResume.short), .window(EasyResume.middle), .window(EasyResume.long),
+        ]
+        for step in steps {
             for _ in 0..<200 {
                 let pause = Double.random(in: 0...30, using: &generator)
                 let gaps = (0..<4).map { _ -> ClosedRange<TimeInterval> in
@@ -173,9 +183,52 @@ struct EasyResumeTests {
                     return start...(start + Double.random(in: 0.05...3, using: &generator))
                 }
                 let point = EasyResume.resumePoint(
-                    pausedAt: pause, readings: speech(from: 0, to: 31, quiet: gaps), window: window)
+                    pausedAt: pause, readings: speech(from: 0, to: 31, quiet: gaps), step: step)
                 #expect(point == pause || (point >= 0 && point < pause), "paused at \(pause), resumed at \(point)")
             }
         }
+    }
+}
+
+/// The nearest step, after a short break or with the switch off. The pause point is 23:10 (1390).
+struct EasyResumeNearestTests {
+    let pausedAt: TimeInterval = 1390
+
+    private func point(_ readings: [Loudness]) -> TimeInterval {
+        EasyResume.resumePoint(pausedAt: pausedAt, readings: readings, step: .nearest)
+    }
+
+    @Test func aPauseMidWordGoesBackToTheSilenceBeforeIt() {
+        #expect(abs(point(speech(from: 1376, to: 1390, quiet: [1389.5...1389.69])) - 1389.6) < 0.011)
+    }
+
+    @Test func theLatestSilenceWinsOverALongerEarlierOne() {
+        let readings = speech(from: 1376, to: 1390, quiet: [1389.15...1389.44, 1389.6...1389.749])
+        #expect(abs(point(readings) - 1389.675) < 0.011)
+    }
+
+    @Test func wordsThatRunTogetherGoBackToTheSilenceBeforeThem() {
+        #expect(abs(point(speech(from: 1376, to: 1390, quiet: [1387.9...1388.09])) - 1388) < 0.011)
+    }
+
+    @Test func aPauseInASilenceResumesInItBeforeThePause() {
+        // The speaker stops at 23:07.4 and the listener pauses at 23:10, in the silence.
+        let readings = speech(from: 1376, to: 1391, quiet: [1384.9...1385.09, 1387.4...1390.5])
+        #expect(abs(point(readings) - 1388.7) < 0.011)
+    }
+
+    @Test func aPauseInAStopInsideAWordIsMidWord() {
+        // The pause lands in a 0.05 s stop, too short to be a silence.
+        let readings = speech(from: 1376, to: 1390, quiet: [1389.5...1389.69, 1389.95...1390.5])
+        #expect(abs(point(readings) - 1389.6) < 0.011)
+    }
+
+    @Test func noSilenceResumesAtTheQuietestMomentInTheLastTwoSeconds() {
+        let readings = speech(from: 1376, to: 1390, quiet: [1386.0...1386.149, 1389.0...1389.149], quietLevel: 0.2)
+        #expect(abs(point(readings) - 1389.075) < 0.011)
+    }
+
+    @Test func noReadingsResumesAtThePausePoint() {
+        #expect(point([]) == pausedAt)
     }
 }

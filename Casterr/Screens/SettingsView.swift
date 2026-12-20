@@ -145,7 +145,7 @@ struct SettingsView: View {
                     Text("Playback")
                 } footer: {
                     Text(
-                        "Voice boost evens out loud and quiet voices. A show can have its own speed and voice boost from Now Playing.\n\nAfter a pause, Casterr goes back a few words to a pause between them. With Easy Resume on, it goes back further the longer you were away."
+                        "Voice boost evens out loud and quiet voices. A show can have its own speed and voice boost from Now Playing.\n\nCasterr always resumes between words. With Easy Resume on, it goes back more the longer you were away."
                     )
                 }
                 .id(SettingsSection.playback)

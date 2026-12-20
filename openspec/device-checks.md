@@ -186,3 +186,7 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 ## Starred-show notifications
 
 - [ ] Run a Debug build from Xcode on the iPhone. Star a show, tap Notify Me and allow notifications. Wait for a new episode of that show, or follow a show that publishes often. Go to the Home Screen, pause in the debugger and run `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"casterr.refresh"]`, then continue: a notification "New from" the show arrives with the episode title, and a tap opens the show's page.
+
+## Easy Resume after a short pause
+
+- [ ] On the iPhone, pause mid-word, wait 1 minute and play: playback starts at the pause between words before the cut word, and no word starts cut. Pause for 10 minutes and play: a few words play again.

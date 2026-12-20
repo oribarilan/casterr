@@ -22,10 +22,10 @@ struct EasyResumePlayerTests {
         #expect(h.player.isPlaying)
     }
 
-    @Test func resumeWithoutAGapStaysPut() async throws {
+    @Test func resumeWithNoAudioStaysPut() async throws {
         let h = try await Harness()
         try await h.player.play(h.episodes[0].key)
-        h.engine.heard = speech(from: 1382, to: 1390)
+        h.engine.heard = []
         h.engine.onTime?(1390, 3000)
         try await h.player.pause()
         try await h.player.resume()
@@ -136,10 +136,12 @@ struct EasyResumeAfterABreakTests {
         try await h.player.pause()
     }
 
-    private func resumed(after hours: Double, switchOn: Bool = true) async throws -> Harness {
+    private func resumed(
+        after hours: Double, switchOn: Bool = true, heard: [Loudness] = threeGaps
+    ) async throws -> Harness {
         let h = try await Harness()
         try await h.library.setEasyResume(switchOn)
-        try await paused(h)
+        try await paused(h, heard: heard)
         h.clock.advance(days: hours / 24)
         try await h.player.resume()
         return h
@@ -163,9 +165,25 @@ struct EasyResumeAfterABreakTests {
         #expect(h.player.wentFurtherBackAt == h.clock.now)
     }
 
-    @Test func offAlwaysUsesTheShortWindow() async throws {
-        let h = try await resumed(after: 10, switchOn: false)
+    /// The three gaps plus a short one at about 23:09.4, the latest silence before the pause.
+    static let fourGaps = speech(
+        from: 1366, to: 1390,
+        quiet: [1374.3...1374.89, 1381.3...1381.69, 1386.3...1386.69, 1389.3...1389.49])
+
+    @Test func aShortCallGoesBackToTheLatestSilence() async throws {
+        let h = try await resumed(after: 1.0 / 60, heard: Self.fourGaps)
+        #expect(abs((h.engine.seekedTo ?? 0) - 1389.4) < 0.011)
+        #expect(h.player.wentFurtherBackAt == nil)
+    }
+
+    @Test func fiveMinutesUsesTheShortWindow() async throws {
+        let h = try await resumed(after: 5.0 / 60, heard: Self.fourGaps)
         #expect(abs((h.engine.seekedTo ?? 0) - 1386.5) < 0.011)
+    }
+
+    @Test func offAlwaysTakesTheLatestSilence() async throws {
+        let h = try await resumed(after: 10, switchOn: false, heard: Self.fourGaps)
+        #expect(abs((h.engine.seekedTo ?? 0) - 1389.4) < 0.011)
         #expect(h.player.wentFurtherBackAt == nil)
     }
 

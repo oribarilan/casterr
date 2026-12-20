@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.3.1
+
+- Easy Resume is adjusted based on listener feedback.
+
 ## 1.3
 
 - Starred shows can let you know when a new episode is out: star a show, or turn it on in Settings.

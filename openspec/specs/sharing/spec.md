@@ -6,7 +6,7 @@ Lets the listener share audio files and Apple Podcasts episode links from other 
 ## Requirements
 
 ### Requirement: Share to Casterr
-Casterr SHALL appear in other apps' share sheets for audio files and web links. A shared audio file or Apple Podcasts episode link SHALL go next in the Queue like Play next: after Now Playing and earlier Play next episodes, or first in an empty Queue. It MUST arrive when the app next opens or comes to the front, and within a few seconds when the app is running. Of several files, the system SHALL take the first audio file.
+Casterr SHALL appear in other apps' share sheets for audio files and web links. A shared audio file or Apple Podcasts episode link SHALL go to the top of the Queue like Play next: right after Now Playing, as the Queue's "Play in order" requirement allows, or first in an empty Queue. It MUST arrive when the app next opens or comes to the front, and within a few seconds when the app is running. Of several files, the system SHALL take the first audio file.
 
 #### Scenario: Share while Casterr is closed
 - **WHEN** the Queue is empty and the listener shares an MP3 from Files, then opens Casterr

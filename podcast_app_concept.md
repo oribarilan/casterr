@@ -39,11 +39,11 @@ The mascot is **Cassy**, a cassette tape whose two reels are her eyes. She is dr
 | Level | New episodes |
 |---|---|
 | Auto-queue | Go to the bottom of the Queue |
-| Play next | Go right after Now Playing, stacked in release order |
+| Play next | Go to the top of the Queue, right after Now Playing |
 | Inbox | Wait in the Inbox, then expire |
 | Skip | Never go to your Inbox or Queue; they stay on the show page |
 
-New subscriptions start at Inbox. A star marks a favorite: starred shows sit in their own section at the top of the Shows tab, and their episodes carry a small gray star in the Queue and Inbox. Starring a show whose episodes go to the Inbox sets it to Auto-queue, as onboarding suggests for the shows you never miss; after that the star and the level are separate, so a starred show can use any level, and unstarring keeps the level. Play next episodes stack above anything you queued yourself. Starred shows can also notify: after a background refresh finds a new episode of a starred show, Casterr posts "New from" the show with the episode title, and a tap opens the show page. Cassy asks on the first star, and Settings has the switch. Nothing posts while Casterr is open, and Casterr never shows an icon badge.
+New subscriptions start at Inbox. A star marks a favorite: starred shows sit in their own section at the top of the Shows tab, and their episodes carry a small gray star in the Queue and Inbox. Starring a show whose episodes go to the Inbox sets it to Auto-queue, as onboarding suggests for the shows you never miss; after that the star and the level are separate, so a starred show can use any level, and unstarring keeps the level. The Queue has a top, right after Now Playing, and a bottom: Play Next, Play next shows and shared items go to the top, and Add to Queue, the Inbox swipe and Auto-queue shows go to the bottom. Each followed show has a Play in order switch, on by default: an episode added to the Queue never goes ahead of an earlier episode of its show, or behind a later one. Turn it off for news, so the newest comes first. Dragging, and Play Next on an episode already queued, put it exactly where you asked. Starred shows can also notify: after a background refresh finds a new episode of a starred show, Casterr posts "New from" the show with the episode title, and a tap opens the show page. Cassy asks on the first star, and Settings has the switch. Nothing posts while Casterr is open, and Casterr never shows an icon badge.
 
 **Inbox episodes expire.** After 14 days, an untouched episode moves to the show's archive. The choices are 1, 3, 7, 14, or 30 days, or never. You set your default from the Inbox; a show follows it unless you turn off "Use my default" in that show's settings and pick its own value.
 

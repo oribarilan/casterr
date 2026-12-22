@@ -73,7 +73,7 @@ public actor Library: ModelActor {
         let wasQueued = state.place == Place.queue.stored.place
         var queued = try states(in: .queue)
         if place == .queue, !wasQueued {
-            queued.insert(state, at: reason == .playNext ? try playNextIndex(in: queued) : queued.count)
+            queued.insert(state, at: try queueIndex(for: state.episodeKey, in: queued, top: reason == .playNext))
         } else if place != .queue, wasQueued {
             queued.removeAll { $0 === state }
         }

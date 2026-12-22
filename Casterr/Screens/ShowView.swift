@@ -40,6 +40,7 @@ struct ShowView: View {
     @State private var pendingLevel: TriageLevel?
     /// The show's own Inbox period; `.some(nil)` shows My default.
     @State private var pendingOverride: InboxExpiry??
+    @State private var pendingPlayInOrder: Bool?
     /// Fetching the feed of a show opened from Find Shows.
     @State private var fetchingFeed = false
     /// The show's art, for the share sheet's preview.
@@ -136,6 +137,7 @@ struct ShowView: View {
     private var starred: Bool { pendingStar ?? (subscription?.starred == true) }
     private var level: TriageLevel { pendingLevel ?? subscription?.level ?? .inbox }
     private var expiryOverride: InboxExpiry? { pendingOverride ?? subscription?.expiryOverride }
+    private var playInOrder: Bool { pendingPlayInOrder ?? subscription?.playInOrder ?? true }
 
     /// Follow or Following, and a round Star, as in Find Shows. The star is a favorite, separate from the level.
     @ViewBuilder private var followButtons: some View {
@@ -201,6 +203,7 @@ struct ShowView: View {
     /// A value left nil keeps what is shown, so a tap during an earlier save doesn't undo that save's choice.
     private func act(
         follow: Bool? = nil, star: Bool? = nil, level: TriageLevel? = nil, override: InboxExpiry?? = nil,
+        playInOrder: Bool? = nil,
         touching areas: DataArea, _ work: @escaping () async throws -> Void
     ) {
         let previous = lastSave
@@ -213,6 +216,7 @@ struct ShowView: View {
                 if let star { pendingStar = star }
                 if let level { pendingLevel = level }
                 if let override { pendingOverride = override }
+                if let playInOrder { pendingPlayInOrder = playInOrder }
             }
             await previous?.value
             await model.change(areas, work)
@@ -226,6 +230,7 @@ struct ShowView: View {
                 pendingStar = nil
                 pendingLevel = nil
                 pendingOverride = nil
+                pendingPlayInOrder = nil
             }
         }
     }
@@ -419,6 +424,20 @@ struct ShowView: View {
                         }
                     }
                 }
+                Toggle(
+                    isOn: Binding(
+                        get: { playInOrder },
+                        set: { value in
+                            act(playInOrder: value, touching: .follows) {
+                                try await model.library.setPlayInOrder(showKey, value)
+                            }
+                        })
+                ) {
+                    Text("Play in order")
+                    Text("Earlier episodes first. Turn it off for news.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .accessibilityIdentifier("playInOrder")
             }
         }
     }
@@ -456,7 +475,7 @@ struct ShowView: View {
         switch level {
         case .inbox: "Wait for me to decide"
         case .autoQueue: "Add to the end"
-        case .playNext: "Right after what's playing"
+        case .playNext: "At the top of the Queue"
         case .skip: "Only on this page"
         }
     }

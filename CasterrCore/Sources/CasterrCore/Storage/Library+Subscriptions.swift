@@ -30,7 +30,8 @@ extension Library {
                     speedOverride: record.speedOverride.map(PlaybackSpeed.init),
                     level: TriageLevel(rawValue: record.level) ?? .inbox,
                     expiryOverride: record.expiryDaysOverride.map(InboxExpiry.init(storedDays:)),
-                    starred: record.starred
+                    starred: record.starred,
+                    playInOrder: record.playInOrder
                 )
             }
     }
@@ -102,6 +103,11 @@ extension Library {
         if starred, subscription.level == TriageLevel.inbox.rawValue {
             subscription.level = TriageLevel.autoQueue.rawValue
         }
+        try modelContext.save()
+    }
+
+    public func setPlayInOrder(_ showKey: ShowKey, _ isOn: Bool) throws {
+        try subscription(showKey)?.playInOrder = isOn
         try modelContext.save()
     }
 

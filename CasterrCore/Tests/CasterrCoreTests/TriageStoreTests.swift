@@ -5,6 +5,7 @@ import Testing
 
 private let showA = ShowKey(feedURL: URL(string: "https://a.example.com/feed")!)!
 private let showB = ShowKey(feedURL: URL(string: "https://b.example.com/feed")!)!
+private let showC = ShowKey(feedURL: URL(string: "https://c.example.com/feed")!)!
 
 /// Episode `n` of a show, published `n` days after a fixed date.
 private func episode(_ n: Int, of show: ShowKey = showA) -> EpisodeKey {
@@ -120,18 +121,35 @@ struct NewEpisodeTriageTests {
 }
 
 struct PlayNextTests {
-    @Test func releasesStackAfterNowPlayingInReleaseOrder() async throws {
-        let library = try await subscribed(to: [showA, showB])
-        for n in 1...4 { try await library.addToQueue(episode(n, of: showB)) }
+    @Test func releasesGoToTheTopNewestFirst() async throws {
+        let library = try await subscribed(to: [showA, showB, showC])
+        for n in 1...4 { try await library.addToQueue(episode(n, of: showC)) }
         try await library.setLevel(showA, to: .playNext)
         try await library.setLevel(showB, to: .playNext)
         try await release(4, of: showA, in: library)
-        try await release(5, of: showB, in: library)
+        try await release(4, of: showB, in: library)
         #expect(
             try await library.queue() == [
-                episode(1, of: showB), episode(4), episode(5, of: showB),
-                episode(2, of: showB), episode(3, of: showB), episode(4, of: showB),
+                episode(1, of: showC), episode(4, of: showB), episode(4),
+                episode(2, of: showC), episode(3, of: showC), episode(4, of: showC),
             ])
+    }
+
+    @Test func playInOrderStartsOnAndSaves() async throws {
+        let library = try await subscribed()
+        #expect(try await library.subscriptions().first?.playInOrder == true)
+        try await library.setPlayInOrder(showA, false)
+        #expect(try await library.subscriptions().first?.playInOrder == false)
+    }
+
+    @Test func playNextOnAQueuedEpisodeGoesRightAfterNowPlaying() async throws {
+        let library = try await subscribed(to: [showA, showC])
+        for key in [episode(1, of: showC), episode(1), episode(2), episode(2, of: showC)] {
+            try await library.addToQueue(key)
+        }
+        try await library.playNextByListener(episode(2))
+        #expect(
+            try await library.queue() == [episode(1, of: showC), episode(2), episode(1), episode(2, of: showC)])
     }
 
     @Test func emptyQueueGetsTheEpisodeAsItsOnlyItem() async throws {
@@ -396,5 +414,77 @@ struct NewEpisodeAlertTests {
         let library = try await subscribed()
         try await library.setStarred(showA, true)
         #expect(try await library.newEpisodeAlerts(for: []).isEmpty)
+    }
+}
+
+/// The Queue spec's "Play in order": show A plays in order, and C's episodes stand in for other shows.
+/// Episode n of a show is released n days after a fixed date.
+struct PlayInOrderTests {
+    private let c1 = episode(1, of: showC)
+    private let c2 = episode(2, of: showC)
+
+    private func queued(_ keys: [EpisodeKey], shows: [ShowKey] = [showA, showC]) async throws -> Library {
+        let library = try await subscribed(to: shows)
+        for key in keys { try await library.addToQueue(key) }
+        return library
+    }
+
+    @Test func toTheTopUnderAnEarlierEpisode() async throws {
+        let library = try await queued([c1, episode(1)])
+        try await library.setLevel(showA, to: .playNext)
+        try await release(4, in: library)
+        #expect(try await library.queue() == [c1, episode(1), episode(4)])
+    }
+
+    @Test func toTheTopWithNoEarlierEpisode() async throws {
+        let library = try await queued([c1, episode(1)], shows: [showA, showB, showC])
+        try await library.setLevel(showB, to: .playNext)
+        try await release(4, of: showB, in: library)
+        #expect(try await library.queue() == [c1, episode(4, of: showB), episode(1)])
+    }
+
+    @Test func toTheBottomAboveALaterEpisode() async throws {
+        let library = try await queued([c1, episode(2), episode(3), c2])
+        try await library.addToQueue(episode(1))
+        #expect(try await library.queue() == [c1, episode(1), episode(2), episode(3), c2])
+    }
+
+    @Test func playInOrderOff() async throws {
+        let library = try await queued([c1, episode(3), c2])
+        try await library.setLevel(showA, to: .playNext)
+        try await library.setPlayInOrder(showA, false)
+        try await release(4, in: library)
+        #expect(try await library.queue() == [c1, episode(4), episode(3), c2])
+    }
+
+    @Test func orderMixedUpByDragging() async throws {
+        let library = try await queued([c1, episode(1), episode(3)])
+        try await library.move(episode(1), to: 2)
+        try await library.addToQueue(episode(2))
+        #expect(try await library.queue() == [c1, episode(3), episode(1), episode(2)])
+    }
+
+    @Test func neverAboveNowPlaying() async throws {
+        let library = try await queued([episode(3), c1])
+        try await library.addToQueue(episode(1))
+        #expect(try await library.queue() == [episode(3), episode(1), c1])
+    }
+
+    @Test func switchingReordersNothing() async throws {
+        let library = try await subscribed(to: [showA, showC])
+        try await library.setPlayInOrder(showA, false)
+        for key in [c1, episode(3), episode(1)] { try await library.addToQueue(key) }
+        try await library.setPlayInOrder(showA, true)
+        #expect(try await library.queue() == [c1, episode(3), episode(1)])
+    }
+
+    @Test(arguments: [true, false])
+    func twoEpisodesInOneRefresh(playInOrder: Bool) async throws {
+        let library = try await queued([c1, c2])
+        try await library.setLevel(showA, to: .playNext)
+        try await library.setPlayInOrder(showA, playInOrder)
+        try await release(5, in: library)
+        let expected = playInOrder ? [c1, episode(4), episode(5), c2] : [c1, episode(5), episode(4), c2]
+        #expect(try await library.queue() == expected)
     }
 }

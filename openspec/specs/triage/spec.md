@@ -40,15 +40,19 @@ On refresh, each new episode of a subscribed show SHALL move according to the sh
 - **THEN** triage leaves it where it is
 
 ### Requirement: Play next
-A show at the Play next level MUST put its new episodes directly after Now Playing, after any earlier play-next episodes, so that several releases stack in release order above the episodes the listener queued.
+A show at the Play next level MUST put each new episode at the top of the Queue, right after Now Playing, as the "Play in order" requirement of the Queue allows. Of several new episodes from one refresh, the latest MUST end up highest when the show's Play in order is off, and they MUST stay in release order when it is on.
 
 #### Scenario: Two play-next shows release the same morning
 - **WHEN** play-next shows A and B release episodes, A's first, and the Queue holds Now Playing then 3 episodes the listener queued
-- **THEN** the Queue is Now Playing, A's episode, B's episode, then the 3 queued episodes in their order
+- **THEN** the Queue is Now Playing, B's episode, A's episode, then the 3 queued episodes in their order
 
 #### Scenario: Empty Queue
 - **WHEN** a play-next show releases an episode and the Queue is empty
 - **THEN** the episode is the only item in the Queue
+
+#### Scenario: Two episodes in one refresh
+- **WHEN** a refresh finds episodes 7 and 8 of a play-next show and the Queue holds Now Playing then X
+- **THEN** with Play in order on the Queue is Now Playing, 7, 8, X, and with it off the Queue is Now Playing, 8, 7, X
 
 ### Requirement: Inbox
 The system SHALL show the Inbox episodes newest first. From the Inbox the listener SHALL be able to add an episode to the Queue by swiping right, remove it by swiping left (to the archive with the reason "dismissed"), or play it. The Queue screen SHALL show an "Inbox · N new" row linking to the Inbox when N is at least 1, where N counts the Inbox episodes and the cards.

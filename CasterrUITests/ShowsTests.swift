@@ -410,6 +410,46 @@ final class ShowsTests: UITestCase {
         XCTAssertTrue(older.isHittable, "no Show older episodes after 60")
     }
 
+    /// Play in order is the last new-episode row, on for a new follow; turned off, it stays off.
+    @MainActor
+    func testPlayInOrder() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
+        app.launch()
+        app.tabBars.buttons["Shows"].tap()
+        subscribe(to: feed)
+        let tile = app.buttons["Planet Money, NPR"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 30))
+        tile.tap()
+        let toggle = app.switches["playInOrder"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 30))
+        XCTAssertTrue(toggle.waitForValue("1"), "Play in order starts off")
+        XCTAssertGreaterThan(toggle.frame.minY, app.buttons["removedAfterRow"].frame.minY, "not the last row")
+        XCTAssertTrue(app.staticTexts["Earlier episodes first. Turn it off for news."].exists)
+        snapshot("43 Play In Order")
+
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(toggle.waitForValue("0"), "didn't turn off")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 30))
+        XCTAssertTrue(toggle.waitForValue("0"), "didn't stay off")
+
+        app.buttons["newEpisodesRow"].tap()
+        let caption = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'At the top of the Queue'"))
+        XCTAssertTrue(caption.firstMatch.waitForExistence(timeout: 5), "old Play next caption")
+        choose("Queue")
+        XCTAssertTrue(app.buttons["removedAfterRow"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(toggle.exists, "no Play in order on a Queue show")
+        snapshot("44 Play In Order Queue")
+    }
+
     /// Outside the United States, the heading switches the chart to the United States, and the choice is kept.
     @MainActor
     func testChartCountry() throws {

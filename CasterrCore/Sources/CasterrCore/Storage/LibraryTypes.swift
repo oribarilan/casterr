@@ -9,6 +9,8 @@ public struct SubscriptionInfo: Equatable, Sendable {
     public var expiryOverride: InboxExpiry?
     /// A favorite, separate from `level`.
     public var starred = false
+    /// Keeps the show's queued episodes in release order when one is added.
+    public var playInOrder = true
 }
 
 /// What an episode row shows about the listener's state of one episode.

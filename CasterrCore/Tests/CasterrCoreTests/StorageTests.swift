@@ -81,6 +81,7 @@ struct QueueStoreTests {
         let library = try Library.open(inMemory: true)
         try await library.addSubscription(show, feedURL: feedURL)
         try await library.saveFeed(try FeedParser.parse(fixture("podcast.xml")), for: show)
+        try await library.setPlayInOrder(show, false)  // This test queues newest first on purpose.
         let known = try await library.episodes(of: show).map(\.key)
         let elsewhere = EpisodeKey(rawValue: "casterr:shared|guid:shared-1")
         try await library.addToQueue(known[0])
@@ -368,6 +369,7 @@ struct PlayableQueueTests {
         let library = try Library.open(inMemory: true)
         try await library.addSubscription(show, feedURL: feedURL)
         try await library.saveFeed(try FeedParser.parse(fixture("podcast.xml")), for: show)
+        try await library.setPlayInOrder(show, false)  // These tests queue newest first on purpose.
         let keys = Array(try await library.episodes(of: show).map(\.key).prefix(4))
         let hidden = EpisodeKey(rawValue: "casterr:shared|guid:shared-elsewhere")
         try await library.addToQueue(hidden)
@@ -389,6 +391,15 @@ struct PlayableQueueTests {
             id: "x", title: "X", duration: nil, audioURL: URL(string: "casterr-shared:///x.mp3")!)
         let shared = try #require(try await library.episodes(of: .shared).first?.key)
         #expect(try await library.playableQueue() == [k[0], shared, k[1], k[2]])
+    }
+
+    @Test func aNewSharedItemGoesAboveAnEarlierOne() async throws {
+        let (library, _, k) = try await setUp()
+        let first = try await library.addSharedEpisode(
+            id: "x", title: "X", duration: nil, audioURL: URL(string: "casterr-shared:///x.mp3")!)
+        let second = try await library.addSharedEpisode(
+            id: "y", title: "Y", duration: nil, audioURL: URL(string: "casterr-shared:///y.mp3")!)
+        #expect(try await library.playableQueue() == [k[0], second, first, k[1], k[2]])
     }
 }
 

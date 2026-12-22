@@ -2,6 +2,11 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.4
+
+- Play Next puts an episode at the top of your Queue, right after what's playing, and so do shows set to Play next.
+- Each show has a Play in order switch, on by default, that keeps its episodes in release order in your Queue, so you can turn it off for news and hear the newest first.
+
 ## 1.3.1
 
 - Easy Resume is adjusted based on listener feedback.

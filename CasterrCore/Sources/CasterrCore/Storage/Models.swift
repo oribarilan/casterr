@@ -57,6 +57,8 @@ import SwiftData
     var starred: Bool = false
     /// Days, with 0 for never. Nil follows the global setting.
     var expiryDaysOverride: Int?
+    /// Keeps the show's queued episodes in release order when one is added.
+    var playInOrder: Bool = true
     /// Episodes published after this date, and never placed, are new. Nil until the first triage.
     var triageAfter: Date?
     /// When each card may show again. Nil means it may show now; `distantFuture` means never.

@@ -155,12 +155,19 @@ extension Library {
             .map { EpisodeKey(rawValue: $0.key) }
     }
 
-    /// Plays the episode next, like Play next, moving it there if it's already queued.
+    /// Puts the episode at the top of the Queue. One already queued goes right after Now Playing,
+    /// whatever its show's Play in order says, because the listener chose that spot.
     public func playNext(_ key: EpisodeKey) throws {
         if let state = try state(key), state.place == Place.queue.stored.place {
-            try relocate(state, to: nil, reason: .listener)
+            var queued = try states(in: .queue)
+            queued.removeAll { $0 === state }
+            queued.insert(state, at: try playNextIndex(in: queued))
+            renumber(queued)
+            state.moveReason = MoveReason.playNext.stored
+            state.movedAt = clock()
+        } else {
+            try relocate(state(key, creating: true)!, to: .queue, reason: .playNext)
         }
-        try relocate(state(key, creating: true)!, to: .queue, reason: .playNext)
         try modelContext.save()
     }
 

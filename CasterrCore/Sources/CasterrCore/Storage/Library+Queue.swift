@@ -102,15 +102,42 @@ extension Library {
         try modelContext.save()
     }
 
-    /// Right after Now Playing, the first episode this device has, and after earlier Play next episodes.
+    /// Where an episode coming into the Queue goes: the top or the bottom, moved so that if its show
+    /// plays in order, that show's queued episodes stay in release order. Under an earlier episode wins
+    /// over above a later one, and nothing goes above Now Playing.
+    func queueIndex(for key: String, in queued: [EpisodeState], top: Bool) throws -> Int {
+        let topIndex = try playNextIndex(in: queued)
+        let index = top ? topIndex : queued.count
+        guard let record = try episodeRecord(EpisodeKey(rawValue: key)), let released = record.publishDate,
+            try subscription(ShowKey(rawValue: record.showKey))?.playInOrder == true
+        else { return index }
+        let prefix = record.showKey + "|"
+        let dates = try publishDates(of: queued.map(\.episodeKey).filter { $0.hasPrefix(prefix) })
+        func dateAt(_ position: Int) -> Date? { dates[queued[position].episodeKey] }
+        var spot = index
+        if let later = queued.indices.first(where: { dateAt($0).map { $0 > released } ?? false }) {
+            spot = min(spot, later)
+        }
+        if let earlier = queued.indices.last(where: { dateAt($0).map { $0 < released } ?? false }) {
+            spot = max(spot, earlier + 1)
+        }
+        return max(spot, topIndex)
+    }
+
+    private func publishDates(of keys: [String]) throws -> [String: Date] {
+        guard !keys.isEmpty else { return [:] }
+        var descriptor = FetchDescriptor<EpisodeRecord>(predicate: #Predicate { keys.contains($0.key) })
+        descriptor.propertiesToFetch = [\.key, \.publishDate]
+        return Dictionary(
+            try modelContext.fetch(descriptor).compactMap { record in record.publishDate.map { (record.key, $0) } },
+            uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The top of the Queue: right after Now Playing, the first episode this device has.
     func playNextIndex(in queued: [EpisodeState]) throws -> Int {
         let known = try knownEpisodeKeys(among: queued.map(\.episodeKey))
         guard let nowPlaying = queued.firstIndex(where: { known.contains($0.episodeKey) }) else { return queued.count }
-        var index = nowPlaying + 1
-        while index < queued.count, queued[index].moveReason == MoveReason.playNext.stored {
-            index += 1
-        }
-        return index
+        return nowPlaying + 1
     }
 
     // MARK: Episode state

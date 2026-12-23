@@ -128,13 +128,13 @@
   #guide .cassy { width: 100%; filter: drop-shadow(0 10px 18px rgba(58, 20, 5, 0.22)); }
   .layer-screen #guide { display: none; }
 
-  /* ---------- Beat 5, the promises: a fixed "No" and a word that changes, then "Open source." ---------- */
+  /* ---------- Beat 5, the promises: a fixed "No" and a word that changes, then "Just podcasts." ---------- */
   #promises { opacity: 0; display: grid; place-items: center; padding-bottom: 80px; }
   #promises > div { grid-area: 1 / 1; font-size: 128px; line-height: 1.05; font-weight: 900; color: var(--ink); letter-spacing: -0.01em; }
   /* The words share one cell as wide as the longest, so "No" stays put as they change. */
   #promises .words { display: inline-grid; text-align: left; }
   #promises .words > span { grid-area: 1 / 1; opacity: 0; }
-  #open-source { opacity: 0; color: var(--tangerine-text); }
+  #payoff { opacity: 0; color: var(--tangerine-text); }
 
   /* ---------- Beat 6, the end card, after the website's header ---------- */
   #endcard { opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 100px; text-align: center; color: var(--ink); }
@@ -355,7 +355,7 @@ function buildScenes() {
     </div>
     <div class="layer" id="promises">
       <div id="promise-no">No <span class="words"><span>account.</span><span>ads.</span><span>tracking.</span></span></div>
-      <div id="open-source">Open source.</div>
+      <div id="payoff">Just podcasts.</div>
     </div>
     <div class="layer" id="endcard">
       <div id="end-icon"><img src="assets/icon.png" alt="">
@@ -625,8 +625,8 @@ const featureShots = keyframes([[16.4, { sx: 201, sy: 560, z: 1.6 }], [17.5, { s
   [29.2, { sy: 150, z: 2.1 }], [31.4, {}], [32.3, { sy: 272, z: 1.15 }]]);
 
 // Beat 5: the promises, on the bar line at 34. The phone drops away. "No" stays, and the word after it changes on
-// every third beat: account, ads, tracking. Then "Open source." takes the line.
-const promiseWords = [34.5, 36, 37.5], openSourceAt = 38.5, endAt = 40;
+// every third beat: account, ads, tracking. Then "Just podcasts." takes the line.
+const promiseWords = [34.5, 36, 37.5], payoffAt = 38.5, endAt = 40;
 beat("Promises", promisesAt, endAt, (t) => {
   const out = ease.in(span(t, promisesAt, promisesAt + 0.6));
   style($("#phone"), { opacity: 1 - span(t, promisesAt, promisesAt + 0.3) });
@@ -634,15 +634,15 @@ beat("Promises", promisesAt, endAt, (t) => {
   if (t >= endAt) return;
   // "No" comes in once the phone has gone.
   style($("#promises"), { opacity: Math.min(span(t, promisesAt + 0.25, promisesAt + 0.45), 1 - ease.in(span(t, endAt - 0.3, endAt))) });
-  const leave = span(t, openSourceAt - 0.25, openSourceAt - 0.1);
+  const leave = span(t, payoffAt - 0.25, payoffAt - 0.1);
   style($("#promise-no"), { opacity: 1 - leave, transform: `translateY(${-50 * leave}px)` });
   $("#promise-no").querySelectorAll(".words > span").forEach((word, i) => {
-    const start = promiseWords[i], end = promiseWords[i + 1] ?? openSourceAt + 1;
+    const start = promiseWords[i], end = promiseWords[i + 1] ?? payoffAt + 1;
     const p = ease.out(span(t, start - 0.1, start + 0.05));
     style(word, { opacity: t < end - 0.1 ? p : 0, transform: `translateY(${-40 * (1 - p)}px)` });
   });
-  const os = ease.spring(span(t, openSourceAt - 0.1, openSourceAt + 0.5));
-  style($("#open-source"), { opacity: span(t, openSourceAt - 0.05, openSourceAt + 0.1), transform: `translateY(${60 * (1 - os)}px)` });
+  const os = ease.spring(span(t, payoffAt - 0.1, payoffAt + 0.5));
+  style($("#payoff"), { opacity: span(t, payoffAt - 0.05, payoffAt + 0.1), transform: `translateY(${60 * (1 - os)}px)` });
 });
 
 // Beat 6: the end card, on the bar line at 40. Icon, name, line and the App Store pill arrive in turn, then hold.
@@ -677,7 +677,7 @@ function keyed(rows, t) {
 }
 
 const guideFaces = [[0, "worried"], [popAt + 0.3, "idle"], [inboxZero, "cheer"], [queueAt + 0.2, "idle"],
-  [featuresAt.more, "cheer"], [featuresAt.more + 0.9, "idle"], [openSourceAt, "cheer"]];
+  [featuresAt.more, "cheer"], [featuresAt.more + 0.9, "idle"], [payoffAt, "cheer"]];
 /** Her face at story time t, when it began, for the cheer's hop, and how closed her eyes are: she blinks through
  * each change, so the new face shows while her eyes are shut. */
 function guideFace(t) {

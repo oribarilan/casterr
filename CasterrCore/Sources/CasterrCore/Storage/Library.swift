@@ -95,19 +95,25 @@ public actor Library: ModelActor {
             ))
     }
 
-    /// The row with the latest move, the one `mergeDuplicates` keeps.
+    /// The episode's row. Another device can add a second one, and `mergeDuplicates` removes it later, so until
+    /// then every read and write uses the row that the merge keeps.
     func state(_ key: EpisodeKey, creating: Bool = false) throws -> EpisodeState? {
         let raw = key.rawValue
-        var descriptor = FetchDescriptor<EpisodeState>(
-            predicate: #Predicate { $0.episodeKey == raw }, sortBy: [SortDescriptor(\.movedAt, order: .reverse)])
-        descriptor.fetchLimit = 1
-        if let existing = try modelContext.fetch(descriptor).first {
+        let rows = try modelContext.fetch(FetchDescriptor<EpisodeState>(predicate: #Predicate { $0.episodeKey == raw }))
+        if let existing = keeper(of: rows) {
             return existing
         }
         guard creating else { return nil }
         let state = EpisodeState(episodeKey: raw)
         modelContext.insert(state)
         return state
+    }
+
+    /// Of one episode's rows, the one that stays: the latest move by the listener or an Inbox expiry, or else the
+    /// latest placement by a refresh.
+    func keeper(of rows: [EpisodeState]) -> EpisodeState? {
+        let moved = rows.filter { $0.moveReason.flatMap(MoveReason.init(stored:))?.isPlacement == false }
+        return (moved.isEmpty ? rows : moved).max { ($0.movedAt ?? .distantPast) < ($1.movedAt ?? .distantPast) }
     }
 
     func renumber(_ states: [EpisodeState]) {

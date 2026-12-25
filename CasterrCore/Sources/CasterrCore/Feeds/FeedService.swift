@@ -45,6 +45,13 @@ struct FetchFailure: Error {
 public enum SubscribeOutcome: Equatable, Sendable {
     case subscribed(ShowKey)
     case alreadySubscribed(ShowKey)
+
+    /// The followed show. After a feed moved, it isn't the key of the address that was asked for.
+    public var showKey: ShowKey {
+        switch self {
+        case .subscribed(let key), .alreadySubscribed(let key): key
+        }
+    }
 }
 
 public struct OPMLImportReport: Equatable, Sendable, Identifiable {
@@ -81,7 +88,7 @@ public struct FeedService: Sendable {
     /// Fetches and parses the feed before subscribing at `level`, then places the newest episode by that level.
     public func subscribe(to url: URL, level: TriageLevel = .inbox) async throws -> SubscribeOutcome {
         guard let key = ShowKey(feedURL: url) else { throw SubscribeError.invalidURL }
-        if try await library.isSubscribed(key) { return .alreadySubscribed(key) }
+        if let followed = try await library.followedShow(at: url) { return .alreadySubscribed(followed) }
 
         let feed: ParsedShow
         do {
@@ -110,7 +117,7 @@ public struct FeedService: Sendable {
     /// or else the one in its feed, saved without subscribing. Nil when the feed doesn't have it; nothing changes then.
     public func playNext(_ found: DirectoryEpisode) async throws -> EpisodeKey? {
         if let guid = found.guid, let existing = try await library.episodeKey(withGUID: guid) {
-            try await library.playNext(existing)
+            try await library.playNextByListener(existing)
             return existing
         }
         guard let showKey = ShowKey(feedURL: found.feedURL) else { return nil }
@@ -122,7 +129,7 @@ public struct FeedService: Sendable {
         try await library.saveFeed(feed, for: showKey)
         if try await !library.isSubscribed(showKey) { try await library.setFeedURL(found.feedURL, for: showKey) }
         let key = EpisodeKey(show: showKey, guid: episode.guid, audioURL: episode.audioURL)
-        try await library.playNext(key)
+        try await library.playNextByListener(key)
         return key
     }
 
@@ -161,7 +168,7 @@ public struct FeedService: Sendable {
             let star = starred.contains(show.id)
             do {
                 let outcome = try await subscribe(to: show.feedURL, level: star ? .autoQueue : .inbox)
-                if star, let key = ShowKey(feedURL: show.feedURL) { try await library.setStarred(key, true) }
+                if star { try await library.setStarred(outcome.showKey, true) }
                 return (show, .success(outcome))
             } catch {
                 return (show, .failure(error))
@@ -191,12 +198,13 @@ public struct FeedService: Sendable {
     ) async throws -> RefreshSummary {
         let subscriptions = try await library.subscriptions()
         progress(0, subscriptions.count)
-        let results = await forEach(
+        let fetched = await forEach(
             subscriptions,
             onEach: { progress($0, subscriptions.count) },
-            { subscription in await refresh(subscription) }
+            { subscription in await fetch(subscription) }
         )
-        var summary = results.reduce(RefreshSummary(), +)
+        // After every feed has answered, so the order of new episodes doesn't depend on which answered first.
+        var summary = try await library.triage(fetched.compactMap(\.self))
         summary.expired = try await library.expireInbox()
         return summary
     }
@@ -223,17 +231,18 @@ public struct FeedService: Sendable {
         try await library.removeSubscription(key, removingQueued: removingQueued, keeping: playing)
     }
 
-    private func refresh(_ subscription: SubscriptionInfo) async -> RefreshSummary {
+    /// Fetches and saves one followed show's feed. Returns its key, or nil when it failed.
+    private func fetch(_ subscription: SubscriptionInfo) async -> ShowKey? {
         do {
             let feed = try await fetchAndParse(subscription.feedURL)
             try await library.saveFeed(feed, for: subscription.showKey)
             if let moved = feed.newFeedURL, moved != subscription.feedURL, ShowKey(feedURL: moved) != nil {
                 try await library.updateFeedURL(subscription.showKey, to: moved)
             }
-            return try await library.triage(subscription.showKey)
+            return subscription.showKey
         } catch {
             try? await library.recordRefreshFailure(subscription.showKey, error: Self.describe(error))
-            return RefreshSummary()
+            return nil
         }
     }
 

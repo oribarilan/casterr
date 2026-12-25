@@ -9,10 +9,16 @@ struct DiscoverView: View {
     let query: String
     /// In onboarding, the cheer also points at Done.
     var inOnboarding = false
+    /// The one-time tip on a star: after the first follow with +, or Cassy's question on the first star. The screen
+    /// that shows the list owns it, so the list can stay until the tip closes.
+    @Binding var tip: CassyTip?
 
     @State private var results: [DirectoryShow] = []
     /// The shows you follow, and whether each is starred.
     @State private var followed: [ShowKey: Bool] = [:]
+    /// A followed show whose feed moved keeps its key, and Apple lists it at the new address: that address's key,
+    /// to the key the show is saved under.
+    @State private var moved: [ShowKey: ShowKey] = [:]
     /// Each show's newest save, which runs after the ones before it, and how many are still running.
     /// A tap is never dropped: each waits its turn, and the row shows the latest choice until the last one lands.
     @State private var lastSave: [ShowKey: Task<Void, Never>] = [:]
@@ -34,9 +40,6 @@ struct DiscoverView: View {
     @State private var fetchedOtherChart = false
     /// "us" once the listener picks the United States chart; empty follows the phone's region. Kept on this device.
     @AppStorage("chartCountry") private var chosenCountry = ""
-    /// The one-time tip on a star, right after the first follow with +.
-    @State private var tip: CassyTip?
-
     /// Shows already starred when this visit began. Only a star given during the visit makes Cassy cheer.
     @State private var starredBefore: Set<ShowKey>?
 
@@ -297,7 +300,7 @@ struct DiscoverView: View {
     private func star(_ show: DirectoryShow, starred: Bool?) async throws {
         guard let key = ShowKey(feedURL: show.feedURL) else { return }
         if starred == nil { _ = try await model.feeds.subscribe(to: show.feedURL, level: .autoQueue) }
-        try await model.library.setStarred(key, starred != true)
+        try await model.library.setStarred(moved[key] ?? key, starred != true)
     }
 
     private func toggleSubscription(_ show: DirectoryShow, following: Bool) async throws {
@@ -305,7 +308,7 @@ struct DiscoverView: View {
         if !following {
             _ = try await model.feeds.subscribe(to: show.feedURL)
         } else {
-            try await model.feeds.unsubscribe(key)
+            try await model.feeds.unsubscribe(moved[key] ?? key)
         }
     }
 
@@ -359,7 +362,17 @@ struct DiscoverView: View {
 
     private func loadLevels() async {
         let subscriptions = (try? await model.library.subscriptions()) ?? []
-        followed = Dictionary(subscriptions.map { ($0.showKey, $0.starred) }, uniquingKeysWith: { first, _ in first })
+        var levels: [ShowKey: Bool] = [:]
+        var movedKeys: [ShowKey: ShowKey] = [:]
+        for subscription in subscriptions {
+            levels[subscription.showKey] = subscription.starred
+            if let now = ShowKey(feedURL: subscription.feedURL), now != subscription.showKey {
+                levels[now] = subscription.starred
+                movedKeys[now] = subscription.showKey
+            }
+        }
+        followed = levels
+        moved = movedKeys
         if starredBefore == nil {
             starredBefore = Set(followed.filter(\.value).keys)
         }
@@ -388,6 +401,7 @@ struct FindShowsView: View {
     let close: () -> Void
     @State private var query: String
     @State private var following = false
+    @State private var tip: CassyTip?
 
     /// `firstSearch` starts the search field with the words from the Shows tab's search.
     init(firstSearch: String = "", inOnboarding: Bool = false, close: @escaping () -> Void) {
@@ -398,7 +412,7 @@ struct FindShowsView: View {
 
     var body: some View {
         NavigationStack {
-            DiscoverView(query: query, inOnboarding: inOnboarding)
+            DiscoverView(query: query, inOnboarding: inOnboarding, tip: $tip)
                 .routes()
                 .searchable(
                     text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search podcasts"

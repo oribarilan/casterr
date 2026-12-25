@@ -18,6 +18,9 @@ struct ShowsView: View {
     /// The show whose Unfollow, chosen from its tile's menu, waits for the listener to confirm.
     @State private var unfollowing: Row?
     @State private var tip: CassyTip?
+    /// A tip on the Find Shows list that stands in for an empty Shows tab. The list stays until the tip closes, so
+    /// the follow that fills the tab doesn't take the tip away.
+    @State private var findShowsTip: CassyTip?
     /// How many of that show's episodes are queued, read when Unfollow is chosen.
     @State private var unfollowQueued = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,8 +32,8 @@ struct ShowsView: View {
 
     var body: some View {
         Group {
-            if loaded && shows.isEmpty {
-                DiscoverView(query: query)
+            if loaded && (shows.isEmpty || findShowsTip != nil) {
+                DiscoverView(query: query, tip: $findShowsTip)
             } else if !query.isEmpty && matching.isEmpty {
                 ContentUnavailableView {
                     Label("None of your shows match “\(query)”", systemImage: "magnifyingglass")

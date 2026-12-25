@@ -294,6 +294,8 @@ struct EpisodeRow: View {
     }
 
     private var minutesLeft: Int? {
+        // The loaded episode follows the player, so its row and the mini player say the same.
+        if isLoaded, !played, player.position > 0 { return player.minutesLeft }
         guard progress > 0, !played, let duration = episode.duration, duration > progress else { return nil }
         return Int(((duration - progress) / 60).rounded(.up))
     }

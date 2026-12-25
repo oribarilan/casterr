@@ -9,21 +9,30 @@ extension Library {
     /// The first triage of a subscription from before triage existed places nothing.
     @discardableResult
     public func triage(_ showKey: ShowKey) throws -> RefreshSummary {
-        guard let subscription = try subscription(showKey) else { return RefreshSummary() }
-        let records = try episodeRecords(of: showKey)
-        guard let after = subscription.triageAfter else {
-            subscription.triageAfter = records.compactMap(\.publishDate).max() ?? clock()
-            try modelContext.save()
-            return RefreshSummary()
+        try triage([showKey])
+    }
+
+    /// Places the new episodes of all these shows, oldest first across them, so where they land in the Queue
+    /// follows their release and not which feed answered first.
+    @discardableResult
+    public func triage(_ showKeys: [ShowKey]) throws -> RefreshSummary {
+        var fresh: [(key: EpisodeKey, date: Date, destination: (place: Place, reason: MoveReason))] = []
+        for showKey in showKeys {
+            guard let subscription = try subscription(showKey) else { continue }
+            let records = try episodeRecords(of: showKey)
+            guard let after = subscription.triageAfter else {
+                subscription.triageAfter = records.compactMap(\.publishDate).max() ?? clock()
+                continue
+            }
+            let destination = (TriageLevel(rawValue: subscription.level) ?? .inbox).destination
+            for record in records {
+                guard let date = record.publishDate, date > after else { continue }
+                fresh.append((EpisodeKey(rawValue: record.key), date, destination))
+            }
         }
-        let destination = (TriageLevel(rawValue: subscription.level) ?? .inbox).destination
-        let fresh =
-            records
-            .compactMap { record in record.publishDate.map { (key: EpisodeKey(rawValue: record.key), date: $0) } }
-            .filter { $0.date > after }
-            .sorted { $0.date < $1.date }
         var summary = RefreshSummary()
-        for episode in fresh where try state(episode.key) == nil {
+        for episode in fresh.sorted(by: { $0.date < $1.date }) where try state(episode.key) == nil {
+            let destination = episode.destination
             try relocate(state(episode.key, creating: true)!, to: destination.place, reason: destination.reason)
             switch destination.place {
             case .inbox:
@@ -50,13 +59,9 @@ extension Library {
                 predicate: #Predicate { $0.level == inbox }, sortBy: [SortDescriptor(\.subscribedAt)]))
         let records = try subscriptions.map { try episodeRecords(of: ShowKey(rawValue: $0.showKey)) }
         let keys = records.flatMap { $0.map(\.key) }
-        // Latest move first, so a duplicate row gives way to the one the merge keeps.
-        let stateDescriptor = FetchDescriptor<EpisodeState>(
-            predicate: #Predicate { keys.contains($0.episodeKey) }, sortBy: [SortDescriptor(\.movedAt, order: .reverse)]
-        )
-        let states = Dictionary(
-            try modelContext.fetch(stateDescriptor).map { ($0.episodeKey, $0) }, uniquingKeysWith: { first, _ in first }
-        )
+        let stateDescriptor = FetchDescriptor<EpisodeState>(predicate: #Predicate { keys.contains($0.episodeKey) })
+        let states = Dictionary(grouping: try modelContext.fetch(stateDescriptor), by: \.episodeKey)
+            .compactMapValues(keeper)
         var cards: [RuleCard] = []
         for (subscription, records) in zip(subscriptions, records) {
             let show = ShowKey(rawValue: subscription.showKey)

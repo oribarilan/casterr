@@ -19,12 +19,6 @@ public struct RefreshSummary: Equatable, Sendable {
         self.placed = placed
     }
 
-    public static func + (a: RefreshSummary, b: RefreshSummary) -> RefreshSummary {
-        RefreshSummary(
-            arrived: a.arrived + b.arrived, queued: a.queued + b.queued,
-            skipped: a.skipped + b.skipped, expired: a.expired + b.expired, placed: a.placed + b.placed)
-    }
-
     /// Cassy's line, e.g. "3 new episodes. I queued 1 and removed 2 old ones from your Inbox." Nil when nothing moved.
     public var sentence: String? {
         let new = arrived + queued + skipped

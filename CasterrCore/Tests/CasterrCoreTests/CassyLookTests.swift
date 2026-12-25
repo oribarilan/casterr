@@ -22,12 +22,6 @@ struct RefreshSummaryTests {
     @Test func quietRefreshSaysNothing() {
         #expect(RefreshSummary().sentence == nil)
     }
-
-    @Test func summariesAdd() {
-        #expect(
-            RefreshSummary(arrived: 1, queued: 2) + RefreshSummary(arrived: 3, skipped: 1)
-                == RefreshSummary(arrived: 4, queued: 2, skipped: 1))
-    }
 }
 
 struct ArtworkTintTests {

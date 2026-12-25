@@ -194,3 +194,11 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 - [ ] 1.5 sharing: share an episode of a public show to Messages; the link is `pod.link/<number>/episode/…` and opens the episode. Share that link from Messages to Casterr; the card shows the title and the episode is next in the Queue. Share an episode of a private or paid feed; it goes out as text with no link.
 - [ ] 1.5 sharing: in Shared with Casterr, Share File on a file sends the audio under its title. Share as Video on a file of about 20 minutes: time it, check the progress line and Cancel, leave Casterr while it works and check Try Again, then send the video to Messages and to WhatsApp and check that it plays there with the badge and the waveform. Try a WhatsApp voice note too.
 - [ ] 1.5 video size: share a one-minute clip and a file of about 20 minutes as videos from the iPhone. The clip is about 5 MB or less, the file about 30 MB, the wave moves smoothly and the art is sharp. On the simulator the encoder gave twice the bit rate that was set, so only the iPhone shows the real size.
+
+## 1.5.1 fixes
+
+- [ ] Play an episode, take a phone call and hang up: the episode plays again. Pause an episode, take a call and hang up: it stays paused.
+- [ ] Sign a second iPhone or iPad in to the same iCloud account and install Casterr there: after it has refreshed twice, the Inbox on both devices holds no episode that was already played.
+- [ ] Turn on flight mode and open a show from Find Shows that isn't on the phone: the page says "You're offline. Connect and try again." and nothing shimmers. Turn flight mode off and pull down: the episodes load.
+- [ ] Open Now Playing, go to the Home Screen for a while and come back when new episodes are due: tap Cassy's refresh message inside Now Playing, and the Inbox opens.
+- [ ] Share two audio files to Casterr one right after the other while it is open: both are in the Queue within a few seconds.

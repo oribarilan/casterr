@@ -10,6 +10,8 @@ final class SharedInbox {
     private let model: AppModel
     private let store: SharedStore?
     private var picking = false
+    /// A share arrived during a pickup, so another one follows it.
+    private var pickAgain = false
     private static let log = Logger(subsystem: "sh.oribi.Casterr", category: "sharing")
 
     init(model: AppModel, store: SharedStore?) {
@@ -26,9 +28,20 @@ final class SharedInbox {
     }
 
     func pickUp() async {
-        guard !picking, let drop = SharedDrop.standard(), let store else { return }
+        guard let drop = SharedDrop.standard(), let store else { return }
+        guard !picking else {
+            pickAgain = true
+            return
+        }
         picking = true
         defer { picking = false }
+        repeat {
+            pickAgain = false
+            await pickUp(from: drop, into: store)
+        } while pickAgain
+    }
+
+    private func pickUp(from drop: SharedDrop, into store: SharedStore) async {
         await dropUITestFixture(into: drop)
         let items = drop.pending()
         guard !items.isEmpty else { return }

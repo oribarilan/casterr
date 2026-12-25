@@ -43,6 +43,8 @@ struct ShowView: View {
     @State private var pendingPlayInOrder: Bool?
     /// Fetching the feed of a show opened from Find Shows.
     @State private var fetchingFeed = false
+    /// Why the feed didn't load, or the last Follow or Star didn't save.
+    @State private var failure: (any Error)?
     /// The show's art, for the share sheet's preview.
     @State private var showArt: UIImage?
     @State private var progress: [EpisodeKey: TimeInterval] = [:]
@@ -62,6 +64,7 @@ struct ShowView: View {
         List {
             header
             followButtons
+            if let failure { FollowFailureMessage(error: failure) }
             Section {
                 failingFeed
                 if let speedOverride = subscription?.speedOverride {
@@ -72,6 +75,7 @@ struct ShowView: View {
                                 Task {
                                     await model.change(.follows) {
                                         try await model.library.setSpeedOverride(showKey, to: nil)
+                                        try await model.player.reloadSpeed()
                                     }
                                 }
                             }
@@ -126,7 +130,10 @@ struct ShowView: View {
                 }
             }
         }
-        .refreshable { await model.refresh() }
+        .refreshable {
+            await fetchFeedIfMissing()
+            await model.refresh()
+        }
         // Two reloads, so a Follow or Star re-reads the follow and not every episode.
         .reload(on: model.revision([.follows, .settings])) { await loadFollow() }
         .reload(on: model.revision([.feeds, .episodes])) { await loadEpisodes() }
@@ -217,9 +224,12 @@ struct ShowView: View {
                 if let level { pendingLevel = level }
                 if let override { pendingOverride = override }
                 if let playInOrder { pendingPlayInOrder = playInOrder }
+                failure = nil
             }
             await previous?.value
-            await model.change(areas, work)
+            if let error = await model.change(areas, work) {
+                withAnimation(reduceMotion ? nil : .snappy) { failure = error }
+            }
             savesRunning -= 1
             guard savesRunning == 0 else { return }
             await loadFollow()
@@ -245,7 +255,7 @@ struct ShowView: View {
     private func fetchFeedIfMissing() async {
         guard let feedURL, (try? await model.library.show(showKey)) == nil else { return }
         fetchingFeed = true
-        await model.change(.feeds) { _ = try await model.feeds.preview(feedURL) }
+        failure = await model.change(.feeds) { _ = try await model.feeds.preview(feedURL) }
         fetchingFeed = false
     }
 
@@ -481,7 +491,8 @@ struct ShowView: View {
     }
 
     /// True while the feed of a show from Find Shows hasn't arrived, so the page shows placeholders in its final layout.
-    private var loadingFeed: Bool { fetchingFeed || (show == nil && feedURL != nil) }
+    /// A fetch that failed ends it: the page says why instead.
+    private var loadingFeed: Bool { fetchingFeed || (show == nil && feedURL != nil && failure == nil) }
 
     @ViewBuilder private var header: some View {
         let title = show?.title ?? preview?.title
@@ -507,7 +518,7 @@ struct ShowView: View {
                 }
                 if let description = show?.plainSummary {
                     ShowDescription(text: description)
-                } else if show == nil {
+                } else if loadingFeed {
                     // Two lines and Show more, each as tall as the text it stands in for.
                     VStack(alignment: .leading, spacing: 2) {
                         PlaceholderBar(height: 12).frame(height: 20)

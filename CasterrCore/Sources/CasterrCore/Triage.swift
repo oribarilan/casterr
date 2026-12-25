@@ -41,6 +41,15 @@ public enum MoveReason: Hashable, Sendable {
         }
     }
 
+    /// A refresh put the episode there because it found no state for it. Such a move is not a later decision, so
+    /// it gives way to a move from another device.
+    var isPlacement: Bool {
+        switch self {
+        case .arrived, .autoQueued, .playNext, .skipped: true
+        case .listener, .expired: false
+        }
+    }
+
     var stored: String {
         switch self {
         case .listener: "listener"

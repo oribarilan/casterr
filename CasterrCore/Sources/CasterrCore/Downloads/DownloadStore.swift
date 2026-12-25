@@ -25,18 +25,20 @@ public struct DownloadStore: Sendable {
         return folder.appending(path: "\(Self.stem(for: key)).\(ext)")
     }
 
-    /// The episode's file, if its download is complete.
+    /// The episode's file, if its download is complete. A feed can change the audio's file type after the download,
+    /// so a file with the episode's name counts whatever its extension.
     public func localFile(for key: EpisodeKey, audioURL: URL) -> URL? {
         let url = file(for: key, audioURL: audioURL)
-        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+        if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { return url }
+        let stem = Self.stem(for: key)
+        return files().first { $0.deletingPathExtension().lastPathComponent == stem }
     }
 
-    /// Moves a finished download into place, replacing any older file.
+    /// Moves a finished download into place, replacing any older file of the episode.
     public func save(_ downloaded: URL, for key: EpisodeKey, audioURL: URL) throws {
-        let destination = file(for: key, audioURL: audioURL)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? FileManager.default.removeItem(at: destination)
-        try FileManager.default.moveItem(at: downloaded, to: destination)
+        delete(stem: Self.stem(for: key))
+        try FileManager.default.moveItem(at: downloaded, to: file(for: key, audioURL: audioURL))
     }
 
     /// Bytes of downloaded files.
@@ -44,15 +46,17 @@ public struct DownloadStore: Sendable {
 
     /// The stems of the files in the folder.
     public func stems() -> [String] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.map { $0.deletingPathExtension().lastPathComponent }
+        files().map { $0.deletingPathExtension().lastPathComponent }
     }
 
     /// Deletes every file with this stem.
     public func delete(stem: String) {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.deletingPathExtension().lastPathComponent == stem {
+        for file in files() where file.deletingPathExtension().lastPathComponent == stem {
             try? FileManager.default.removeItem(at: file)
         }
+    }
+
+    private func files() -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     }
 }

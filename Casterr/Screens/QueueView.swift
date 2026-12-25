@@ -41,10 +41,13 @@ struct QueueView: View {
                     // "Remove", not "Delete": the episode leaves the Queue and stays on its show page.
                     Button("Remove", systemImage: "minus.circle", role: .destructive) { remove(episode) }
                 }
+                .moveDisabled(index == 0 && holdsFirst)
             }
             .onMove { from, to in
                 guard let source = from.first else { return }
                 let key = items[source].key
+                // A row dropped above the loaded episode lands right under it.
+                let to = holdsFirst ? max(to, 1) : to
                 let destination = to > source ? to - 1 : to
                 items.move(fromOffsets: from, toOffset: to)
                 Task { await model.change(.episodes) { try await model.library.movePlayable(key, to: destination) } }
@@ -112,6 +115,10 @@ struct QueueView: View {
             await model.change(.episodes) { try await model.library.removeFromQueue(episode.key) }
         }
     }
+
+    /// The player holds the first episode, playing or paused. It stays first: a drag can't move it, and nothing
+    /// goes above it.
+    private var holdsFirst: Bool { player.episode != nil && player.episode?.key == items.first?.key }
 
     /// The first episode's label: playing, paused, or up next.
     private func firstState(_ episode: EpisodeInfo) -> (caption: String, symbol: String?) {

@@ -372,7 +372,6 @@ struct PlacedEpisodeTests {
         let b = try await library.triage(showB)
         #expect(a.placed == [episode(4), episode(5)])
         #expect(b.placed == [episode(4, of: showB)])
-        #expect((a + b).placed == [episode(4), episode(5), episode(4, of: showB)])
     }
 
     @Test func skippedEpisodesAreNotReported() async throws {
@@ -403,7 +402,7 @@ struct NewEpisodeAlertTests {
         try await library.setStarred(showA, true)
         try await library.saveFeed(feed(1...4), for: showA)
         try await library.saveFeed(feed(1...4), for: showB)
-        let placed = try await library.triage(showA) + library.triage(showB)
+        let placed = try await library.triage([showA, showB])
         #expect(placed.placed.count == 2)
         let alerts = try await library.newEpisodeAlerts(for: placed.placed)
         #expect(

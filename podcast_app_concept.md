@@ -107,7 +107,7 @@ Now Playing has a share button with Share Episode and Share Clip; episode rows h
 
 ## Ownership and privacy
 
-No accounts, ads, tracking, or paywalls. Audio comes straight from publishers' feeds. There is no server, so feeds refresh in the background on a best-effort basis and every time you open the app. Casterr syncs through iCloud with CloudKit. When two devices change the same episode, the latest move wins, and that includes the Queue order. Changes from another device show when you open the app or pull to refresh.
+No accounts, ads, tracking, or paywalls. Audio comes straight from publishers' feeds. There is no server, so feeds refresh in the background on a best-effort basis and every time you open the app. Casterr syncs through iCloud with CloudKit. When two devices change the same episode, the latest move wins, and that includes the Queue order. A move you made always wins over one that a refresh made for a new episode. Changes from another device show when you open the app or pull to refresh.
 
 ## Primitives
 

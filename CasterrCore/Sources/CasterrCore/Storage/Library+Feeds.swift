@@ -5,12 +5,14 @@ extension Library {
     // MARK: Sync
 
     /// Merges records that two devices created for the same thing before they synced.
-    /// Per episode the latest move wins and keeps the earliest first play; per show the earliest
-    /// subscription wins; the most recently changed settings win. The Queue is renumbered 1 to N.
+    /// Per episode the latest move wins and keeps the earliest first play, but a refresh's placement never wins
+    /// over a move by the listener or an expiry: a device that refreshes before the states reach it places episodes
+    /// that were played long ago. Per show the earliest subscription wins; the most recently changed settings win.
+    /// The Queue is renumbered 1 to N.
     public func mergeDuplicates() throws {
         let allStates = try modelContext.fetch(FetchDescriptor<EpisodeState>())
         for group in Dictionary(grouping: allStates, by: \.episodeKey).values where group.count > 1 {
-            let keeper = group.max { ($0.movedAt ?? .distantPast) < ($1.movedAt ?? .distantPast) }!
+            let keeper = keeper(of: group)!
             keeper.firstPlayedAt = group.compactMap(\.firstPlayedAt).min()
             for state in group where state !== keeper { modelContext.delete(state) }
         }
@@ -130,8 +132,7 @@ extension Library {
         record.publishDate = clock()
         record.duration = duration
         modelContext.insert(record)
-        try relocate(state(key, creating: true)!, to: .queue, reason: .playNext)
-        try modelContext.save()
+        try playNextByListener(key)
         return key
     }
 
@@ -161,7 +162,8 @@ extension Library {
         try modelContext.save()
     }
 
-    /// The listener's own Play Next: the same spot, but no "Play next" label.
+    /// The listener's own Play Next, or something they shared: the same spot, but no "Play next" label, and a
+    /// move that a refresh's placement on another device doesn't replace.
     public func playNextByListener(_ key: EpisodeKey) throws {
         try playNext(key)
         try state(key)?.moveReason = MoveReason.listener.stored
@@ -202,7 +204,9 @@ extension Library {
     private func info(_ record: EpisodeRecord) -> EpisodeInfo {
         EpisodeInfo(
             key: EpisodeKey(rawValue: record.key), showKey: ShowKey(rawValue: record.showKey), title: record.title,
-            audioURL: record.audioURL, publishDate: record.publishDate, duration: record.duration,
+            audioURL: record.audioURL, publishDate: record.publishDate,
+            // A feed that doesn't know the length may say 0.
+            duration: record.duration.flatMap { $0 > 0 ? $0 : nil },
             summary: record.summary,
             webPage: record.webPage, byteLength: record.byteLength
         )

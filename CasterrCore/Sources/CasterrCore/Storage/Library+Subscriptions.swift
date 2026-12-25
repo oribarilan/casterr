@@ -15,6 +15,13 @@ extension Library {
         if let newest = dates.max() {
             record.triageAfter = dates.filter { $0 < newest }.max() ?? .distantPast
         }
+        // The speed and voice boost the listener gave the show before following it come along.
+        if let show = try showRecord(showKey) {
+            record.speedOverride = show.speedOverride
+            record.voiceBoostOverride = show.voiceBoostOverride
+            show.speedOverride = nil
+            show.voiceBoostOverride = nil
+        }
         modelContext.insert(record)
         try modelContext.save()
         return true
@@ -40,14 +47,27 @@ extension Library {
         try subscription(showKey) != nil
     }
 
+    /// The followed show whose feed is at this address. A show keeps its key when its feed moves, so after a move
+    /// only its subscription knows the new address.
+    public func followedShow(at feedURL: URL) throws -> ShowKey? {
+        guard let key = ShowKey(feedURL: feedURL) else { return nil }
+        if try subscription(key) != nil { return key }
+        return try subscriptions().first { ShowKey(feedURL: $0.feedURL) == key }?.showKey
+    }
+
     /// Its Inbox episodes move to the archive. Queued episodes of the show stay in the Queue, unless `removingQueued`:
     /// then they move to the archive too, apart from `playing`, which keeps its place.
-    /// The show's record keeps the feed address, so its page can still offer Follow.
+    /// The show's record keeps the feed address, so its page can still offer Follow, and the show's own speed and
+    /// voice boost, for the episodes that stay queued.
     public func removeSubscription(
         _ showKey: ShowKey, removingQueued: Bool = false, keeping playing: EpisodeKey? = nil
     ) throws {
         guard let record = try subscription(showKey) else { return }
-        if let feedURL = record.feedURL { try showRecord(showKey)?.feedURL = feedURL }
+        if let show = try showRecord(showKey) {
+            if let feedURL = record.feedURL { show.feedURL = feedURL }
+            show.speedOverride = record.speedOverride
+            show.voiceBoostOverride = record.voiceBoostOverride
+        }
         modelContext.delete(record)
         let places: [Place] = removingQueued ? [.inbox, .queue] : [.inbox]
         for place in places {
@@ -70,23 +90,37 @@ extension Library {
         try modelContext.save()
     }
 
-    /// Nil when the show follows the global speed.
+    /// Nil when the show follows the global speed. A show the listener doesn't follow keeps its own speed in its
+    /// record, on this device only.
     public func speedOverride(_ showKey: ShowKey) throws -> PlaybackSpeed? {
-        try subscription(showKey)?.speedOverride.map(PlaybackSpeed.init)
+        let stored =
+            if let subscription = try subscription(showKey) { subscription.speedOverride } else {
+                try showRecord(showKey)?.speedOverride
+            }
+        return stored.map(PlaybackSpeed.init)
     }
 
     public func setSpeedOverride(_ showKey: ShowKey, to speed: PlaybackSpeed?) throws {
-        try subscription(showKey)?.speedOverride = speed?.value
+        if let subscription = try subscription(showKey) {
+            subscription.speedOverride = speed?.value
+        } else {
+            try showRecord(showKey)?.speedOverride = speed?.value
+        }
         try modelContext.save()
     }
 
-    /// Nil when the show follows the global voice boost setting.
+    /// Nil when the show follows the global voice boost setting. Kept like the speed.
     public func voiceBoostOverride(_ showKey: ShowKey) throws -> Bool? {
-        try subscription(showKey)?.voiceBoostOverride
+        if let subscription = try subscription(showKey) { return subscription.voiceBoostOverride }
+        return try showRecord(showKey)?.voiceBoostOverride
     }
 
     public func setVoiceBoostOverride(_ showKey: ShowKey, to isOn: Bool?) throws {
-        try subscription(showKey)?.voiceBoostOverride = isOn
+        if let subscription = try subscription(showKey) {
+            subscription.voiceBoostOverride = isOn
+        } else {
+            try showRecord(showKey)?.voiceBoostOverride = isOn
+        }
         try modelContext.save()
     }
 

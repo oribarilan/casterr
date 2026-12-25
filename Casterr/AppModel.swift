@@ -61,6 +61,10 @@ final class AppModel {
     var openingBookmark: OpenBookmark?
     /// A Settings section a toast asked to open, from Now Playing too.
     var openingSettings: SettingsSection?
+    /// The refresh message asked to open the Inbox, from Now Playing too.
+    var openingInbox = false
+    /// The message that offers What's New. It shows once, so a refresh message doesn't replace it.
+    @ObservationIgnored private var updateToast: UUID?
     /// A show whose notification the listener tapped, to open in the Shows tab.
     var openingShow: ShowKey?
     @ObservationIgnored let notifications = Notifications()
@@ -72,6 +76,8 @@ final class AppModel {
     private(set) var bookmarksRevision = 0
     private(set) var settingsRevision = 0
     private(set) var downloadsRevision = 0
+    /// The names of the downloaded files, read when a download lands or goes, so that a row reads no folder.
+    private var downloadedStems: Set<String> = []
     /// The first Queue episode, for the bar shown while nothing is playing.
     private(set) var upNext: UpNext?
     @ObservationIgnored private var nowPlaying: MediaSession<NowPlayingBridge>?
@@ -81,6 +87,8 @@ final class AppModel {
     /// Syncs downloads and keeps show art after the last refresh.
     @ObservationIgnored private var afterRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var appleIDTask: Task<Void, Never>?
+    /// An interruption such as a call stopped playing audio, so it resumes when iOS says it may.
+    @ObservationIgnored private var interruptedWhilePlaying = false
     /// The app is opening for the first time or coming back from the background, so becoming active refreshes.
     @ObservationIgnored private var refreshOnActive = true
     /// Numbers each `loadUpNext` call, so only the newest one writes.
@@ -125,6 +133,7 @@ final class AppModel {
             // UI tests: one expiry is enough for the Ignored card.
             Task { [library] in await library.useRuleThresholds(.init(autoQueue: 1, ignored: 1)) }
         }
+        downloadedStems = Set(store.stems())
         notifications.open = { [weak self] in self?.openingShow = $0 }
         notifications.openSettings = { [weak self] in self?.openingSettings = .notifications }
         startNowPlaying()
@@ -176,11 +185,8 @@ final class AppModel {
         }
         try? await library.mergeDuplicates()
         bump([.feeds, .episodes, .follows])
-        if announce, let line = summary?.sentence {
-            cassyToast = CassyMessage(job: .success, text: line) { [weak self] in
-                self?.tab = .queue
-                self?.queuePath = [.inbox]
-            }
+        if announce, let line = summary?.sentence, cassyToast == nil || cassyToast?.id != updateToast {
+            cassyToast = CassyMessage(job: .success, text: line) { [weak self] in self?.openingInbox = true }
         }
         return summary
     }
@@ -326,10 +332,12 @@ final class AppModel {
         if last == nil, !hasSeenOnboarding || uiTesting { return }
         let releases = last.map { Self.changelog.releases(after: $0) } ?? Array(Self.changelog.releases.prefix(1))
         guard !releases.isEmpty else { return }
-        cassyToast = CassyMessage(job: .success, text: "I learned some new tricks.", actionTitle: "See") {
+        let toast = CassyMessage(job: .success, text: "I learned some new tricks.", actionTitle: "See") {
             [weak self] in
             self?.whatsNew = releases
         }
+        updateToast = toast.id
+        cassyToast = toast
     }
 
     /// What the episode's row says about its download, the same on every screen.
@@ -393,10 +401,10 @@ final class AppModel {
         return "Downloading on cellular, about \(max(1, Int((Double(size) / 1_000_000).rounded()))) MB."
     }
 
-    /// Reads the downloads counter, so a view that asks redraws when a download lands or goes.
+    /// A file with the episode's name counts whatever its type. A view that asks redraws when a download lands
+    /// or goes.
     func isDownloaded(_ episode: EpisodeInfo) -> Bool {
-        _ = downloadsRevision
-        return downloader.store.localFile(for: episode.key, audioURL: episode.audioURL) != nil
+        downloadedStems.contains(DownloadStore.stem(for: episode.key))
     }
 
     /// Runs a change and tells the screens that show `areas` to reload. Returns the error, if any.
@@ -436,7 +444,10 @@ final class AppModel {
         if areas.contains(.feeds) { feedsRevision += 1 }
         if areas.contains(.bookmarks) { bookmarksRevision += 1 }
         if areas.contains(.settings) { settingsRevision += 1 }
-        if areas.contains(.downloads) { downloadsRevision += 1 }
+        if areas.contains(.downloads) {
+            downloadsRevision += 1
+            downloadedStems = Set(downloader.store.stems())
+        }
         // The bar under the tabs shows the top of the Queue.
         if !areas.isDisjoint(with: [.episodes, .feeds]) { Task { await loadUpNext() } }
     }
@@ -522,6 +533,7 @@ final class AppModel {
         let player = player
         Task {
             for await playing in Observations({ player.isPlaying }) where playing {
+                self.interruptedWhilePlaying = false
                 _ = try? await AVAudioSession.sharedInstance().activate(options: [])
                 do {
                     try await session.requestToBecomeApplicationPrimary()
@@ -547,6 +559,7 @@ final class AppModel {
             for await note in center.notifications(named: AVAudioSession.didBecomeInactiveNotification) {
                 let context =
                     note.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
+                self.interruptedWhilePlaying = player.isPlaying
                 if context?.source == .system { try? await player.pause() }
             }
         }
@@ -554,7 +567,10 @@ final class AppModel {
             for await note in center.notifications(named: AVAudioSession.resumptionRecommendationNotification) {
                 let context =
                     note.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
-                if context?.recommendation == .shouldResume { try? await player.resume() }
+                // An episode the listener had paused before the interruption stays paused.
+                let wasPlaying = self.interruptedWhilePlaying
+                self.interruptedWhilePlaying = false
+                if context?.recommendation == .shouldResume, wasPlaying { try? await player.resume() }
             }
         }
         Task {

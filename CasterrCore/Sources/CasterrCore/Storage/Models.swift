@@ -18,6 +18,10 @@ import SwiftData
     var appleID: String?
     /// When Apple's directory was last asked for the ID and answered.
     var appleLookupAt: Date?
+    /// The show's own speed and voice boost while the listener doesn't follow it, as for files shared to Casterr.
+    /// A followed show keeps them in its subscription, which syncs.
+    var speedOverride: Double?
+    var voiceBoostOverride: Bool?
 
     init(key: String, title: String) {
         self.key = key

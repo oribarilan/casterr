@@ -2,6 +2,25 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.5.1
+
+- A file in Shared with Casterr, and an episode of a show you don't follow, now keep the speed and voice boost you set in Now Playing.
+- Reset next to a show's speed now also changes the episode that is playing.
+- The Queue shows the minutes left of the episode you are listening to, like the bar at the bottom.
+- The episode in the player stays first in the Queue when you drag another one above it.
+- Cassy's question on your first star stays until you answer it.
+- A show's page says why when it can't load the show.
+- Episodes you already played no longer come back to the Inbox on a new device.
+- An episode whose feed gives no length keeps its chapters and isn't marked played too early.
+- An episode no longer starts at the position of the one that played before it.
+- An episode you paused before a call stays paused after it.
+- A downloaded episode stays downloaded when its feed changes the file type.
+- A show whose feed moved shows as followed in Find Shows, and you can't follow it twice.
+- New episodes of two Play next shows go to the Queue in the order they came out.
+- Cassy's messages open the Inbox and What's New from Now Playing too.
+- Cassy's What's New message stays when a refresh finds new episodes.
+- Two things shared one after the other both reach the Queue.
+
 ## 1.5
 
 - When a friend sends you an episode link from Casterr, you can share it to Casterr and it goes to the top of your Queue.

@@ -343,6 +343,13 @@ struct SharedLinkTests {
         #expect(try await library.cachedFeedURL(of: showKey) == otherAddress)
     }
 
+    @Test func countsAsTheListenersOwnMove() async throws {
+        let (service, library) = try makeService()
+        let found = DirectoryEpisode(title: "Side C", feedURL: otherAddress, guid: "tape-hiss-3", audioURL: nil)
+        let key = try #require(try await service.playNext(found))
+        #expect(try await library.lastMove(of: key) == LastMove(reason: .listener))
+    }
+
     @Test func matchesByAudioAddressWithoutAGUID() async throws {
         let (service, _) = try makeService()
         let found = DirectoryEpisode(

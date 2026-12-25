@@ -49,6 +49,17 @@ struct RootView: View {
             model.queuePath = [.settings(section)]
             model.openingSettings = nil
         }
+        .onChange(of: model.openingInbox) { _, opening in
+            guard opening else { return }
+            showingNowPlaying = false
+            model.tab = .queue
+            model.queuePath = [.inbox]
+            model.openingInbox = false
+        }
+        // What's New is a sheet of its own, so Now Playing closes for it.
+        .onChange(of: model.whatsNew != nil) { _, opening in
+            if opening { showingNowPlaying = false }
+        }
         // A tapped notification opens its show, from Now Playing too.
         .onChange(of: model.openingShow) { _, show in
             guard let show else { return }

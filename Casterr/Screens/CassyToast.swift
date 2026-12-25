@@ -51,7 +51,9 @@ private struct CassyToast: View {
             .accessibilityIdentifier("cassyToast")
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .task(id: message.id) {
-                try? await Task.sleep(for: .seconds(5))
+                // UI tests can ask for more time with `-toastSeconds`.
+                let longer = UserDefaults.standard.double(forKey: "toastSeconds")
+                try? await Task.sleep(for: .seconds(longer > 0 ? longer : 5))
                 if model.cassyToast?.id == message.id { model.cassyToast = nil }
             }
         }

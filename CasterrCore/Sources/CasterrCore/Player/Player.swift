@@ -131,10 +131,10 @@ public final class Player {
 
     /// Loads the episode paused at its saved position, as the listener left it, without playing it. Loading isn't
     /// a play: the first press of play is. Easy Resume applies only if the listener paused this episode here, at
-    /// this position, before the app closed.
+    /// this position, before the app closed. An episode that starts while this one is read stays.
     public func load(_ key: EpisodeKey) async throws {
         let kept = pauses.pause
-        try await prepare(key)
+        guard try await prepare(key, givingWay: true) else { return }
         isPlaying = false
         if let kept, kept.episodeKey == key.rawValue, abs(kept.position - position) < 1 { lastPause = kept }
     }
@@ -248,7 +248,8 @@ public final class Player {
                 "Easy Resume after \(Int(away / 60)) min: \(readings.count) readings from \(source, privacy: .public), back \(pause.position - point, format: .fixed(precision: 1)) s"
             )
         }
-        guard isPlaying, seeks == seeksBefore else { return }
+        // Another episode may have started while the file was read.
+        guard isPlaying, seeks == seeksBefore, episode?.key.rawValue == pause.episodeKey else { return }
         if point != pause.position { seek(to: point, exact: true) }
         if case .window(let window) = step, window != EasyResume.short,
             pause.position - point > EasyResume.short.farthest
@@ -332,19 +333,28 @@ public final class Player {
 
     /// Loads the episode at its saved position with its show's speed, chapters, and voice boost, ready to play.
     @discardableResult
-    private func prepare(_ key: EpisodeKey) async throws -> Bool {
+    private func prepare(_ key: EpisodeKey, givingWay: Bool = false) async throws -> Bool {
+        let before = episode?.key
         guard let info = try await library.episode(key) else { return false }
+        let show = try await library.show(info.showKey)
+        let saved = try await library.progress(of: key)
+        let speed = try await library.effectiveSpeed(for: info.showKey)
+        let boost = try await library.effectiveVoiceBoost(for: info.showKey)
+        // A load that only shows the paused episode must not replace one that started meanwhile.
+        if givingWay, episode?.key != before { return false }
+        // Nothing waits from here to the load: the episode that still plays reports its time once a second, and a
+        // report in between would move this episode to that one's position.
         episode = info
-        show = try await library.show(info.showKey)
+        self.show = show
         errorMessage = nil
         audioFailed = false
         lastPause = nil
-        position = try await library.progress(of: key)
-        lastSavedPosition = position
+        position = saved
+        lastSavedPosition = saved
         duration = info.duration
-        speed = try await library.effectiveSpeed(for: info.showKey)
+        self.speed = speed
         chapters = ShowNotesChapters.parse(info.summary ?? "", duration: info.duration)
-        setVoiceBoost(try await library.effectiveVoiceBoost(for: info.showKey))
+        setVoiceBoost(boost)
         let url = localFile(info.key, info.audioURL) ?? info.audioURL
         loadedURL = url
         engine.load(url, at: position)

@@ -120,8 +120,8 @@ struct ShowView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let show, !isShared, let feedURL = subscription?.feedURL ?? show.feedURL ?? feedURL {
-                ArtShareLink(share: ShareText.show(show, feedURL: feedURL), art: showArt) {
+            if let show, !isShared {
+                ArtShareLink(share: ShareText.show(show), art: showArt) {
                     Label("Share Show", systemImage: "square.and.arrow.up")
                 }
             }
@@ -307,7 +307,7 @@ struct ShowView: View {
         let place = places[episode.key]
         let played = place == Place.archive(.played)
         let art: ShowArt? = show.map {
-            ShowArt(title: $0.title, artworkURL: preview?.artworkURL ?? $0.artworkURL, feedURL: $0.feedURL ?? feedURL)
+            ShowArt(title: $0.title, artworkURL: preview?.artworkURL ?? $0.artworkURL, appleID: $0.appleID)
         }
         return EpisodeRow(
             episode: episode, identifier: "episode",

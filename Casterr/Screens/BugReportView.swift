@@ -68,7 +68,7 @@ struct BugReportView: View {
 
     /// The repository's bug form, with the versions field filled in.
     private var bugForm: URL {
-        var form = URLComponents(string: "https://github.com/oribarilan/casterr/issues/new")!
+        var form = URLComponents(string: "https://github.com/oribarilan/casterr-support/issues/new")!
         form.queryItems = [
             URLQueryItem(name: "template", value: "bug.yml"),
             URLQueryItem(name: "versions", value: "\(Self.model), iOS \(Self.osVersion), Casterr \(AppModel.version)"),

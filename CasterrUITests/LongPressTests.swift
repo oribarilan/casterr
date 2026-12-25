@@ -61,13 +61,13 @@ final class LongPressTests: UITestCase {
         snapshot("22 Show Page Row Menu")
         // Share in a menu opens the share sheet.
         app.buttons["Share"].tap()
-        let copy = app.descendants(matching: .any)["Copy"].firstMatch
-        XCTAssertTrue(copy.waitForExistence(timeout: 10), "Share didn't open the share sheet")
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "Share didn't open the share sheet")
         snapshot("23 Share From Menu")
         // The sheet has no Close button: drag it down.
-        copy.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)))
-        XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the share sheet stayed open")
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the share sheet stayed open")
 
         // A still press on a Queue row opens its menu too; dragging is checked in ShowsTests.
         app.tabBars.buttons["Queue"].tap()

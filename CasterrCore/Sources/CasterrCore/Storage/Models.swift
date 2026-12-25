@@ -14,6 +14,10 @@ import SwiftData
     /// Where the feed was fetched from, for a show reached without subscribing (a shared episode).
     var feedURL: URL?
     var webPage: URL?
+    /// The show's Apple Podcasts ID, when Apple's directory lists the show with this feed. Share links use it.
+    var appleID: String?
+    /// When Apple's directory was last asked for the ID and answered.
+    var appleLookupAt: Date?
 
     init(key: String, title: String) {
         self.key = key

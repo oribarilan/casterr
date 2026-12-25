@@ -76,6 +76,8 @@ struct RootView: View {
         }
         .applePodcastsImport(active: !showingOnboarding && !showingNowPlaying)
         .sheet(item: $model.appleImportReport) { ImportReportView(report: $0) }
+        // Here and not on the row: a row can leave its list while the video is made.
+        .fileShareSheet($model.fileShare)
         // The shortcut can bring the listener back while Now Playing is open.
         .onChange(of: model.applePodcastsImport == nil) { _, closed in
             if !closed { showingNowPlaying = false }

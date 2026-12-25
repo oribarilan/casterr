@@ -32,6 +32,8 @@ final class AppModel {
     var applePodcastsImport: ApplePodcastsImport?
     /// An Apple Podcasts import where some shows couldn't be followed.
     var appleImportReport: OPMLImportReport?
+    /// A file from an episode row on its way to the share sheet.
+    var fileShare: FileShare?
     /// How much of a refresh is done, from 0 to 1, while one runs. Nil otherwise.
     private(set) var refreshProgress: Double?
     /// Each running download's share done; nil inside when its size is unknown.
@@ -78,6 +80,7 @@ final class AppModel {
     @ObservationIgnored private var refreshTask: Task<RefreshSummary?, Never>?
     /// Syncs downloads and keeps show art after the last refresh.
     @ObservationIgnored private var afterRefreshTask: Task<Void, Never>?
+    @ObservationIgnored private var appleIDTask: Task<Void, Never>?
     /// The app is opening for the first time or coming back from the background, so becoming active refreshes.
     @ObservationIgnored private var refreshOnActive = true
     /// Numbers each `loadUpNext` call, so only the newest one writes.
@@ -154,6 +157,7 @@ final class AppModel {
                 await syncDownloads()
                 await keepShowArt()
             }
+            findAppleIDs()
             return summary
         }
         refreshTask = task
@@ -179,6 +183,21 @@ final class AppModel {
             }
         }
         return summary
+    }
+
+    /// Looks up the Apple Podcasts ID of shows that have none, for share links, then reloads the screens that
+    /// share. On its own, so a refresh, a follow or a background refresh never waits for Apple's search.
+    func findAppleIDs() {
+        // UI tests don't use up Apple's search limit.
+        guard appleIDTask == nil, !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
+        appleIDTask = Task {
+            while let found = await feeds.findAppleID() {
+                if found { bump(.feeds) }
+                // Apple takes about 20 searches a minute, and the listener's own searches come first.
+                try? await Task.sleep(for: .seconds(6))
+            }
+            appleIDTask = nil
+        }
     }
 
     /// Keeps the followed shows' art on the device, so it shows offline, and deletes the art of the rest.
@@ -386,6 +405,8 @@ final class AppModel {
         // Which episodes download follows the Queue and the Keep downloaded setting.
         defer { if !areas.isDisjoint(with: [.episodes, .feeds, .settings]) { Task { await syncDownloads() } } }
         defer { bump(areas) }
+        // A new show may have come in.
+        defer { if areas.contains(.feeds) { findAppleIDs() } }
         do {
             try await work()
             // Played, Remove or Unfollow on the loaded episode: the player moves on, so it stays the first Queue item.

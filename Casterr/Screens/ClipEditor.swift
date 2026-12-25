@@ -87,7 +87,7 @@ struct ClipEditor: View {
         .task { await load() }
         .onDisappear(perform: cleanUp)
         .sheet(item: $sharing) { share in
-            ActivityView(items: [ClipItem(share), share.text, share.link]) { sharing = nil }
+            ActivityView(items: [ClipItem(share), share.text] + [share.link].compactMap(\.self)) { sharing = nil }
                 .ignoresSafeArea()
                 .onDisappear { try? FileManager.default.removeItem(at: share.video) }
         }
@@ -256,18 +256,15 @@ struct ClipEditor: View {
         guard let audio = span?.audio else { return }
         stopPreview()
         exporting = true
-        // Two frames, unplayed and played; the video reveals the second over the first as the clip plays.
-        let renderer = ImageRenderer(content: ClipFrame(art: art, side: CGFloat(ClipVideo.side), bars: clipBars))
+        // The still picture; the video draws the moving wave over it.
+        let renderer = ImageRenderer(content: ClipFrame(art: art, side: CGFloat(ClipVideo.side)))
         renderer.scale = 1
-        let playedRenderer = ImageRenderer(
-            content: ClipFrame(art: art, side: CGFloat(ClipVideo.side), bars: clipBars, played: true))
-        playedRenderer.scale = 1
         let caption = ShareText.episode(request.episode, show: request.show)
         Task {
             defer { exporting = false }
-            guard let frame = renderer.cgImage, let played = playedRenderer.cgImage else { return }
+            guard let frame = renderer.cgImage else { return }
             do {
-                let video = try await ClipVideo.make(clip, of: audio, frame: frame, played: played)
+                let video = try await ClipVideo.make(clip, of: audio, frame: frame)
                 sharing = ClipShare(video: video, text: caption.text, link: caption.url, frame: UIImage(cgImage: frame))
             } catch {
                 Self.log.error("Clip video failed: \(error)")
@@ -282,16 +279,17 @@ struct ClipEditor: View {
 }
 
 /// A clip video on its way to the share sheet.
-private struct ClipShare: Identifiable {
+struct ClipShare: Identifiable {
     let video: URL
     let text: String
-    let link: URL
+    /// Nil for a show with no Apple Podcasts ID, and for a file.
+    let link: URL?
     let frame: UIImage
     var id: URL { video }
 }
 
 /// Gives the share sheet a header with the episode's text and the clip's frame, instead of "1 Link and 1 Document".
-private final class ClipItem: NSObject, UIActivityItemSource {
+final class ClipItem: NSObject, UIActivityItemSource {
     let share: ClipShare
 
     init(_ share: ClipShare) {
@@ -396,10 +394,11 @@ private struct ClipBars: View {
 struct ClipFrame: View {
     let art: UIImage?
     let side: CGFloat
-    /// The clip's loudness, 0 to 1, as `ClipVideo.barCount` bars.
+    /// The clip's loudness, 0 to 1, as `ClipVideo.barCount` bars, for the editor's preview. The video's picture
+    /// has none: the video draws its moving wave itself.
     var bars: [Float] = []
-    /// Draws every bar as played (tangerine); the video reveals this copy left to right over the unplayed one.
-    var played = false
+    /// The badge's two lines.
+    var badge = "Clipped with\nCasterr"
 
     var body: some View {
         let scale = side / CGFloat(ClipVideo.side)
@@ -407,29 +406,28 @@ struct ClipFrame: View {
             if let art {
                 Image(uiImage: art).resizable().interpolation(.high).scaledToFill()
             } else {
-                Color.tangerine.overlay { CassyView(job: .idle, size: side * 0.6) }
+                // As the Shared with Casterr art, but drawn at full size.
+                Color.tangerine.overlay { CassyView(job: .success, size: side * 0.7) }
             }
         }
         .frame(width: side, height: side)
         .clipped()
         .overlay(alignment: .topLeading) {
-            ClipBadge(scale: scale).padding(40 * scale)
+            ClipBadge(text: badge, scale: scale).padding(40 * scale)
         }
-        .overlay(alignment: .bottom) {
-            if !bars.isEmpty { waveform(scale: scale) }
-        }
+        .overlay(alignment: .bottom) { waveform(scale: scale) }
     }
 
     private func waveform(scale: CGFloat) -> some View {
         let area = ClipVideo.waveformArea
-        let step = area.width / CGFloat(bars.count)
+        let step = area.width / CGFloat(max(bars.count, 1))
         return ZStack(alignment: .bottom) {
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 430 * scale)
             HStack(alignment: .center, spacing: step * 0.45 * scale) {
                 ForEach(bars.indices, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 5 * scale)
-                        .fill(played ? Color.tangerine : .white.opacity(0.55))
+                        .fill(.white.opacity(0.55))
                         .frame(width: step * 0.55 * scale, height: max(8, CGFloat(bars[index]) * area.height) * scale)
                 }
             }
@@ -443,6 +441,7 @@ struct ClipFrame: View {
 /// The app icon and "Clipped with Casterr" on a nearly opaque dark capsule, about a quarter of the
 /// picture's width. Sizes are in 1080 px units, times `scale`.
 private struct ClipBadge: View {
+    let text: String
     let scale: CGFloat
 
     var body: some View {
@@ -451,7 +450,7 @@ private struct ClipBadge: View {
                 .resizable()
                 .frame(width: 64 * scale, height: 64 * scale)
                 .clipShape(.rect(cornerRadius: 15 * scale))
-            Text("Clipped with\nCasterr")
+            Text(text)
                 .font(.system(size: 25 * scale, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .fixedSize()
@@ -464,13 +463,13 @@ private struct ClipBadge: View {
 }
 
 /// The system share sheet. `completion` runs when it closes, shared or not.
-private struct ActivityView: UIViewControllerRepresentable {
+struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
     let completion: () -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        // Sharing a clip back into Casterr would only import it as a shared file.
+        // Sharing a clip or a file back into Casterr would only import it as a shared file.
         controller.excludedActivityTypes = [UIActivity.ActivityType("sh.oribi.Casterr.Share")]
         controller.completionWithItemsHandler = { _, _, _, _ in completion() }
         return controller

@@ -166,8 +166,40 @@ enum ClipFetcher {
         return ClipSpan(audio: audio, bars: bars, gaps: gaps)
     }
 
+    /// A whole file's loudness as `count` bars, read in one pass that never holds more than a buffer of samples.
+    @concurrent static func bars(of file: URL, count: Int) async throws -> [Float] {
+        // Low enough to be quick on a long file; loudness needs no more.
+        let rate = 8_000.0
+        let duration = try await AVURLAsset(url: file).load(.duration).seconds
+        // A file with no readable length gives NaN, which `Int` can't take.
+        guard count > 0, duration.isFinite, duration > 0 else { throw ClipProblem.needsDownload }
+        let total = max(Int(duration * rate), 1)
+        var sums = [Float](repeating: 0, count: count)
+        var sizes = [Int](repeating: 0, count: count)
+        var index = 0
+        try await read(file, from: 0, length: duration, sampleRate: rate) { chunk in
+            for sample in chunk {
+                let bar = min(count - 1, index * count / total)
+                sums[bar] += sample * sample
+                sizes[bar] += 1
+                index += 1
+            }
+        }
+        return LoudnessBars.bars(fromMeanSquares: zip(sums, sizes).map { $1 > 0 ? $0 / Float($1) : nil })
+    }
+
     /// Mono 32-bit float samples at `sampleRate`, from `start` seconds into the file.
     static func samples(of file: URL, from start: TimeInterval, length: TimeInterval) async throws -> [Float] {
+        var samples: [Float] = []
+        samples.reserveCapacity(Int(length * sampleRate))
+        try await read(file, from: start, length: length, sampleRate: sampleRate) { samples += $0 }
+        return samples
+    }
+
+    /// Hands `each` the file's mono 32-bit float samples at `sampleRate`, a buffer at a time, from `start` seconds in.
+    private static func read(
+        _ file: URL, from start: TimeInterval, length: TimeInterval, sampleRate: Double, each: ([Float]) -> Void
+    ) async throws {
         let asset = AVURLAsset(url: file)
         guard let track = try await asset.loadTracks(withMediaType: .audio).first else {
             throw ClipProblem.needsDownload
@@ -189,10 +221,9 @@ enum ClipFetcher {
             ])
         let provider = reader.outputProvider(for: output)
         try reader.start()
-        var samples: [Float] = []
-        samples.reserveCapacity(Int(length * sampleRate))
         while let buffer = try await provider.next() {
-            samples += buffer.withUnsafeSampleBuffer { buffer -> [Float] in
+            try Task.checkCancellation()
+            let chunk = buffer.withUnsafeSampleBuffer { buffer -> [Float] in
                 guard let block = CMSampleBufferGetDataBuffer(buffer) else { return [] }
                 let byteCount = CMBlockBufferGetDataLength(block)
                 var chunk = [Float](repeating: 0, count: byteCount / MemoryLayout<Float>.size)
@@ -202,7 +233,7 @@ enum ClipFetcher {
                 }
                 return chunk
             }
+            each(chunk)
         }
-        return samples
     }
 }

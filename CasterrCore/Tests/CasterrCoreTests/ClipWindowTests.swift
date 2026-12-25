@@ -103,6 +103,16 @@ struct LoudnessBarsTests {
         #expect(abs(bars[1] - (1 - 20 / LoudnessBars.range)) < 0.001)
     }
 
+    @Test func aLoudMomentDoesNotShrinkTheWave() {
+        // Nineteen bars of speech and one laugh, 12 dB louder.
+        let wave = LoudnessBars.wave(Array(repeating: 0.5, count: 19) + [1])
+        #expect(wave.allSatisfy { $0 == 1 })
+        // A pause still dips, and silence stays flat.
+        #expect(LoudnessBars.wave([0.5, 0.5, 0.5, 0.1, 0])[3] < 0.1)
+        #expect(LoudnessBars.wave([0, 0, 0]) == [0, 0, 0])
+        #expect(LoudnessBars.wave([]) == [])
+    }
+
     @Test func silenceIsZero() {
         #expect(LoudnessBars.bars(from: Array(repeating: 0, count: 100), count: 4) == [0, 0, 0, 0])
         #expect(LoudnessBars.bars(from: [], count: 3) == [0, 0, 0])
@@ -136,5 +146,20 @@ struct ClipBarsTests {
 
     @Test func noBarsGiveFlatZeros() {
         #expect(LoudnessBars.bars([], over: 0...120, for: 0...30, count: 3) == [0, 0, 0])
+    }
+}
+
+struct MeanSquareBarsTests {
+    @Test func barsFromMeanSquaresMatchBarsFromSamples() {
+        let samples = (0..<400).map { Float($0 < 200 ? 0.5 : 0.05) * ($0 % 2 == 0 ? 1 : -1) }
+        let squares: [Float?] = [0.25, 0.25, 0.0025, 0.0025]
+        let fromSquares = LoudnessBars.bars(fromMeanSquares: squares)
+        let fromSamples = LoudnessBars.bars(from: samples, count: 4)
+        for (a, b) in zip(fromSquares, fromSamples) { #expect(abs(a - b) < 0.001) }
+    }
+
+    @Test func silentAndEmptyBarsAreFlat() {
+        #expect(LoudnessBars.bars(fromMeanSquares: [nil, 0, 0.25]) == [0, 0, 1])
+        #expect(LoudnessBars.bars(fromMeanSquares: [nil, nil]) == [0, 0])
     }
 }

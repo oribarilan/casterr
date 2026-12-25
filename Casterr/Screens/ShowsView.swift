@@ -150,8 +150,8 @@ struct ShowsView: View {
         Button(show.starred ? "Unstar" : "Star", systemImage: show.starred ? "star.slash" : "star") {
             setStarred(show, !show.starred)
         }
-        if let info = show.info, let feedURL = show.feedURL {
-            ArtShareLink(share: ShareText.show(info, feedURL: feedURL), art: nil) {
+        if let info = show.info {
+            ArtShareLink(share: ShareText.show(info), art: nil) {
                 Label("Share Show", systemImage: "square.and.arrow.up")
             }
         }

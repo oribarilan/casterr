@@ -10,14 +10,30 @@ public enum LoudnessBars {
     /// and anything `range` dB below it, or silent, is 0.
     public static func bars(from samples: [Float], count: Int) -> [Float] {
         guard count > 0 else { return [] }
-        let decibels: [Float?] = (0..<count).map { index in
-            let slice = samples[index * samples.count / count..<(index + 1) * samples.count / count]
-            guard !slice.isEmpty else { return nil }
-            let rms = (slice.reduce(0) { $0 + $1 * $1 } / Float(slice.count)).squareRoot()
-            return rms > 0 ? 20 * log10(rms) : nil
+        return bars(
+            fromMeanSquares: (0..<count).map { index in
+                let slice = samples[index * samples.count / count..<(index + 1) * samples.count / count]
+                return slice.isEmpty ? nil : slice.reduce(0) { $0 + $1 * $1 } / Float(slice.count)
+            })
+    }
+
+    /// Bars from each bar's mean square, for audio too long to hold in memory. Nil is a bar with no samples.
+    public static func bars(fromMeanSquares squares: [Float?]) -> [Float] {
+        let decibels: [Float?] = squares.map { square in
+            square.flatMap { $0 > 0 ? 20 * log10($0.squareRoot()) : nil }
         }
-        guard let loudest = decibels.compactMap(\.self).max() else { return Array(repeating: 0, count: count) }
+        guard let loudest = decibels.compactMap(\.self).max() else { return Array(repeating: 0, count: squares.count) }
         return decibels.map { db in db.map { max(0, 1 - (loudest - $0) / range) } ?? 0 }
+    }
+
+    /// Bars for a video's moving wave: ordinary speech fills the height, so one loud moment doesn't shrink the rest,
+    /// and the contrast makes pauses dip.
+    public static func wave(_ bars: [Float]) -> [Float] {
+        let sorted = bars.sorted()
+        guard let typical = sorted.isEmpty ? nil : sorted[Int(0.85 * Double(sorted.count - 1))], typical > 0 else {
+            return bars
+        }
+        return bars.map { pow(min(1, $0 / typical), 1.8) }
     }
 
     /// The bars for `clip` alone, from `bars` spread evenly over `span`, regrouped into `count` bars that each take

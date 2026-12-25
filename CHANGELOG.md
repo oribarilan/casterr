@@ -2,6 +2,13 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.5
+
+- When a friend sends you an episode link from Casterr, you can share it to Casterr and it goes to the top of your Queue.
+- The links you share no longer hold a show's feed address, so a private feed stays private.
+- Files in Shared with Casterr can be shared on, as the file itself or as a video of the whole file.
+- In a clip's video, the sound wave now moves as the clip plays.
+
 ## 1.4
 
 - Play Next puts an episode at the top of your Queue, right after what's playing, and so do shows set to Play next.

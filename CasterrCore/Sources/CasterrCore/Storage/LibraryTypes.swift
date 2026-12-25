@@ -35,16 +35,18 @@ public struct ShowInfo: Equatable, Sendable {
     public var webPage: URL?
     /// The show's current feed address: it follows the feed when it moves.
     public var feedURL: URL?
+    /// The show's Apple Podcasts ID, for share links. Nil when Apple doesn't list the show with this feed.
+    public var appleID: String?
 }
 
 public struct ShowArt: Equatable, Sendable {
     public var title: String
     public var artworkURL: URL?
-    /// The show's current feed address, for share links.
-    public var feedURL: URL?
+    /// The show's Apple Podcasts ID, for share links.
+    public var appleID: String?
 
-    public init(title: String, artworkURL: URL?, feedURL: URL? = nil) {
-        self.feedURL = feedURL
+    public init(title: String, artworkURL: URL?, appleID: String? = nil) {
+        self.appleID = appleID
         self.title = title
         self.artworkURL = artworkURL
     }

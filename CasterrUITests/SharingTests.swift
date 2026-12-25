@@ -1,7 +1,8 @@
 import XCTest
 
 final class SharingTests: UITestCase {
-    /// A shared audio file arrives in the Queue, plays, and lives on the Shared with Casterr page.
+    /// A shared audio file arrives in the Queue, plays, and lives on the Shared with Casterr page. It goes out
+    /// again as the file or as a video of the whole file.
     @MainActor
     func testSharedFile() throws {
         continueAfterFailure = false
@@ -23,13 +24,26 @@ final class SharingTests: UITestCase {
         miniPlayer.tap()
         let elapsed = app.staticTexts["elapsed"]
         XCTAssertTrue(elapsed.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["nowPlayingShare"].exists, "a shared file offers sharing")
         let advanced = NSPredicate(format: "label != '0:00'")
         XCTAssertEqual(
             XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: advanced, object: elapsed)], timeout: 10),
             .completed,
             "shared file didn't play")
         snapshot("22 Shared Now Playing")
+
+        // Now Playing offers the file and a video of it, and no link. Paused, so the short file doesn't end first.
+        app.buttons["pause.circle.fill"].tap()
+        app.buttons["nowPlayingShare"].tap()
+        XCTAssertTrue(app.buttons["Share File"].waitForExistence(timeout: 5), "no Share File")
+        XCTAssertFalse(app.buttons["Share Clip"].exists, "a shared file offers Share Clip")
+        snapshot("43 Share File Menu")
+        app.buttons["Share as Video"].tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 30), "Share as Video didn't open the share sheet")
+        snapshot("44 Share As Video Sheet")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Making your video"].waitForNonExistence(timeout: 5), "the video sheet stayed")
 
         // It lives on the Shared with Casterr page, where Delete removes it everywhere.
         app.swipeDown(velocity: .fast)
@@ -43,7 +57,15 @@ final class SharingTests: UITestCase {
         XCTAssertFalse(app.navigationBars.buttons["Share Show"].exists, "the built-in show offers Share Show")
         episode.tap()
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Share"].exists, "a shared file offers Share")
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.buttons["Share as Video"].waitForExistence(timeout: 5), "no Share as Video in the row")
+        app.buttons["Share File"].tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "Share File didn't open the share sheet")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Interview with Dana'")).firstMatch.exists,
+            "the file isn't named after the episode")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
         episode.tap()
         XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
         snapshot("23 Shared With Casterr")
@@ -88,5 +110,23 @@ final class SharingTests: UITestCase {
         XCTAssertEqual(app.buttons["newEpisodesRow"].value as? String, "Inbox")
         XCTAssertTrue(app.buttons["removedAfterRow"].exists)
         XCTAssertEqual(follow.label, "Following")
+    }
+
+    /// A Podlink episode link, as Casterr sends it, plays next like an Apple Podcasts link.
+    @MainActor
+    func testSharedPodlinkLink() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
+        // ATP by its Apple ID, and the GUID of "Two Hot Streaks" in base64.
+        app.launchEnvironment = ["SHARED_LINK": "https://pod.link/617416468/episode/dDN2YndsZnB1ZXJlbWRodA"]
+        app.launch()
+
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Two Hot Streaks'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the Podlink episode isn't in the Queue")
+        XCTAssertFalse(app.tabBars.buttons["Shows"].isSelected)
     }
 }

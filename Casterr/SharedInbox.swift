@@ -101,7 +101,7 @@ final class SharedInbox {
         try? renderer.uiImage?.pngData()?.write(to: store.cassyArt)
     }
 
-    /// UI tests: `SHARED_FIXTURE` names an audio file, and `SHARED_LINK` an Apple Podcasts link,
+    /// UI tests: `SHARED_FIXTURE` names an audio file, and `SHARED_LINK` an Apple Podcasts or Podlink link,
     /// to drop as if they had been shared.
     private func dropUITestFixture(into drop: SharedDrop) async {
         let environment = ProcessInfo.processInfo.environment
@@ -115,11 +115,17 @@ final class SharedInbox {
                         ?? file.deletingPathExtension().lastPathComponent), file: file)
             unsetenv("SHARED_FIXTURE")
         }
-        if let link = environment["SHARED_LINK"].flatMap(URL.init(string:)).flatMap(ApplePodcastsLink.init),
-            let episode = try? await AppleDirectory().episode(for: link)
-        {
-            try? drop.drop(.link(episode))
-            unsetenv("SHARED_LINK")
+        if let url = environment["SHARED_LINK"].flatMap(URL.init(string:)) {
+            var episode: DirectoryEpisode?
+            if let link = ApplePodcastsLink(url) {
+                episode = try? await AppleDirectory().episode(for: link)
+            } else if let link = PodlinkLink(url) {
+                episode = try? await link.episode()
+            }
+            if let episode {
+                try? drop.drop(.link(episode))
+                unsetenv("SHARED_LINK")
+            }
         }
     }
 }

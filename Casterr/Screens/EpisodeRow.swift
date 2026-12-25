@@ -8,7 +8,8 @@ struct RowAction: Identifiable {
     var destructive = false
     /// Play and Pause: a filled tangerine circle.
     var filled = false
-    /// Share Episode: the row builds the message and art itself.
+    /// Share: the row builds the message and art itself. A file in Shared with Casterr gets Share File and
+    /// Share as Video instead.
     var isShare = false
     var run: () -> Void = {}
     var id: String { title }
@@ -205,10 +206,11 @@ struct EpisodeRow: View {
         }
     }
 
-    /// Play first, then the screen's actions. Shared files have no link to share.
-    private var lineActions: [RowAction] {
-        [playAction] + actions.filter { !($0.isShare && episode.showKey == .shared) }
-    }
+    /// Play first, then the screen's actions.
+    private var lineActions: [RowAction] { [playAction] + actions }
+
+    /// A file shared to Casterr has no link: it goes out as the file or as a video.
+    private var isFile: Bool { episode.showKey == .shared }
 
     private var actionLine: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -223,13 +225,15 @@ struct EpisodeRow: View {
 
     private func shareLink<L: View>(@ViewBuilder _ label: @escaping () -> L) -> some View {
         ArtShareLink(
-            share: ShareText.episode(episode, showTitle: art?.title, feedURL: art?.feedURL),
+            share: ShareText.episode(episode, showTitle: art?.title, appleID: art?.appleID),
             art: art?.artworkURL.flatMap { ArtCache.inMemory($0, pixels: 52 * scale) },
             label: label)
     }
 
     @ViewBuilder private func menuItem(_ action: RowAction) -> some View {
-        if action.isShare {
+        if action.isShare, isFile {
+            FileShareButtons(episode: episode, sharing: Bindable(model).fileShare)
+        } else if action.isShare {
             shareLink { Label(action.title, systemImage: action.symbol) }
         } else {
             Button(
@@ -239,7 +243,14 @@ struct EpisodeRow: View {
     }
 
     @ViewBuilder private func actionButton(_ action: RowAction) -> some View {
-        if action.isShare {
+        if action.isShare, isFile {
+            Menu {
+                FileShareButtons(episode: episode, sharing: Bindable(model).fileShare)
+            } label: {
+                actionLabel(action)
+            }
+            .buttonStyle(.borderless)
+        } else if action.isShare {
             shareLink { actionLabel(action) }
                 .buttonStyle(.borderless)
         } else {

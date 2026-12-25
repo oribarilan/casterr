@@ -190,3 +190,7 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 ## Easy Resume after a short pause
 
 - [ ] On the iPhone, pause mid-word, wait 1 minute and play: playback starts at the pause between words before the cut word, and no word starts cut. Pause for 10 minutes and play: a few words play again.
+- [ ] 1.5 update: after the update from 1.4, the shows, the Queue, the Inbox and the place in each episode are as before. A few minutes later, Share on a public show's episode has a link.
+- [ ] 1.5 sharing: share an episode of a public show to Messages; the link is `pod.link/<number>/episode/…` and opens the episode. Share that link from Messages to Casterr; the card shows the title and the episode is next in the Queue. Share an episode of a private or paid feed; it goes out as text with no link.
+- [ ] 1.5 sharing: in Shared with Casterr, Share File on a file sends the audio under its title. Share as Video on a file of about 20 minutes: time it, check the progress line and Cancel, leave Casterr while it works and check Try Again, then send the video to Messages and to WhatsApp and check that it plays there with the badge and the waveform. Try a WhatsApp voice note too.
+- [ ] 1.5 video size: share a one-minute clip and a file of about 20 minutes as videos from the iPhone. The clip is about 5 MB or less, the file about 30 MB, the wave moves smoothly and the art is sharp. On the simulator the encoder gave twice the bit rate that was set, so only the iPhone shows the real size.

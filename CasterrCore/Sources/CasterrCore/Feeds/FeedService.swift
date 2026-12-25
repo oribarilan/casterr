@@ -65,6 +65,8 @@ public struct OPMLImportReport: Equatable, Sendable, Identifiable {
 /// Subscribing, importing, refreshing and unsubscribing: the feed side of `Library`.
 public struct FeedService: Sendable {
     static let maxConcurrentFetches = 6
+    /// Apple's search allows about 20 calls a minute.
+    static let appleLookupRetry: TimeInterval = 7 * 24 * 60 * 60
 
     let library: Library
     let fetcher: FeedFetcher
@@ -197,6 +199,20 @@ public struct FeedService: Sendable {
         var summary = results.reduce(RefreshSummary(), +)
         summary.expired = try await library.expireInbox()
         return summary
+    }
+
+    /// Looks up the Apple Podcasts ID of one show that has none, so that its links never hold a feed address. The
+    /// ID is kept only when Apple lists the show with the same feed. A show that Apple doesn't list that way, such
+    /// as a private feed, is asked about again after `appleLookupRetry`. Returns whether Apple lists the show, or
+    /// nil when no show is waiting or the search failed. One show a call: Apple limits its search, so the caller
+    /// waits between calls.
+    public func findAppleID(directory: AppleDirectory = AppleDirectory(), now: Date = .now) async -> Bool? {
+        let waiting = try? await library.showsWithoutAppleID(lookedUpBefore: now - Self.appleLookupRetry, limit: 1)
+        guard let show = waiting?.first, let results = try? await directory.search(show.title) else { return nil }
+        let match = results.first { ShowKey(feedURL: $0.feedURL).map(show.feeds.contains) ?? false }
+        // A show that can't be marked would be asked about for ever.
+        guard (try? await library.setAppleID(match?.id, for: show.key, at: now)) != nil else { return nil }
+        return match != nil
     }
 
     /// Inbox episodes move to the archive, and queued ones too when `removingQueued`, apart from `playing`.

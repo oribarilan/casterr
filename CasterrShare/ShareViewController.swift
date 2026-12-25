@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Casterr in other apps' share sheets: takes the first audio file or an Apple Podcasts episode link,
+/// Casterr in other apps' share sheets: takes the first audio file, or an Apple Podcasts or Podlink episode link,
 /// drops it where the app picks it up, and shows a short confirmation.
 final class ShareViewController: UIViewController {
     private let card = ShareCard.Model()
@@ -80,15 +80,28 @@ final class ShareViewController: UIViewController {
         let url: URL? = await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }
-        guard let url, let link = ApplePodcastsLink(url) else { return .failed(ShareCard.wrongKind) }
+        guard let url else { return .failed(ShareCard.wrongKind) }
         do {
-            guard let episode = try await AppleDirectory().episode(for: link) else {
-                return .failed(ShareCard.notFound)
+            let episode: DirectoryEpisode
+            if let link = ApplePodcastsLink(url) {
+                guard let found = try await AppleDirectory().episode(for: link) else {
+                    return .failed(ShareCard.notFound)
+                }
+                episode = found
+            } else if let link = PodlinkLink(url) {
+                guard let found = try await link.episode(feedLimit: PodlinkLink.extensionFeedLimit) else {
+                    return .failed(ShareCard.notInFeed)
+                }
+                episode = found
+            } else {
+                return .failed(ShareCard.wrongKind)
             }
             try drop.drop(.link(episode))
             return .added(episode.title)
         } catch is DirectoryError {
             return .failed(ShareCard.offline)
+        } catch is PodlinkError {
+            return .failed(ShareCard.showOffline)
         } catch {
             return .failed(ShareCard.unavailable)
         }
@@ -107,10 +120,12 @@ struct ShareCard: View {
         var state: State = .working
     }
 
-    static let wrongKind = "Casterr takes audio files and Apple Podcasts episode links."
+    static let wrongKind = "Casterr takes audio files and podcast episode links."
     static let unplayable = "Casterr can't play this kind of audio file."
     static let notFound = "Casterr couldn't find that episode on Apple Podcasts."
     static let offline = "Casterr couldn't reach Apple Podcasts. Check your connection and share again."
+    static let notInFeed = "Casterr couldn't find that episode in the show's feed."
+    static let showOffline = "Casterr couldn't reach the show. Check your connection and share again."
     static let unavailable = "Casterr couldn't save this. Open Casterr once, then share again."
 
     let model: Model
@@ -125,7 +140,11 @@ struct ShareCard: View {
             case .added(let title):
                 CassyView(job: .success, size: 90)
                 Text("Up next in your Queue").font(.headline)
-                Text(title).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(3)
+                // A Podlink link to a show with a very big feed has no title yet.
+                if !title.isEmpty {
+                    Text(title).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .lineLimit(3)
+                }
             case .failed(let message):
                 CassyView(job: .error, size: 90)
                 Text(message).font(.headline).multilineTextAlignment(.center)

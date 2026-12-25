@@ -12,6 +12,7 @@ struct NowPlayingView: View {
     /// The show's art, for the background tint and the share sheet's preview.
     @State private var showArt: UIImage?
     @State private var clipRequest: ClipRequest?
+    @State private var fileShare: FileShare?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -104,20 +105,26 @@ struct NowPlayingView: View {
             }
         }
         .sheet(item: $clipRequest) { ClipEditor(request: $0) }
+        .fileShareSheet($fileShare)
     }
 
-    /// Share Episode and Share Clip. Files shared to Casterr have no link, so they get neither.
+    /// Share Episode and Share Clip. A file shared to Casterr has no link, so it gets Share File and
+    /// Share as Video.
     @ViewBuilder private var shareMenu: some View {
-        if let episode = player.episode, episode.showKey != .shared {
+        if let episode = player.episode {
             Menu {
-                ArtShareLink(share: ShareText.episode(episode, show: player.show), art: showArt) {
-                    Text("Share Episode")
-                }
-                Button("Share Clip") {
-                    clipRequest = ClipRequest(
-                        window: ClipWindow(position: player.position, duration: player.duration ?? 0),
-                        episode: episode, show: player.show, audioURL: player.loadedURL,
-                        chapterArt: player.currentChapter?.artwork)
+                if episode.showKey == .shared {
+                    FileShareButtons(episode: episode, sharing: $fileShare)
+                } else {
+                    ArtShareLink(share: ShareText.episode(episode, show: player.show), art: showArt) {
+                        Text("Share Episode")
+                    }
+                    Button("Share Clip") {
+                        clipRequest = ClipRequest(
+                            window: ClipWindow(position: player.position, duration: player.duration ?? 0),
+                            episode: episode, show: player.show, audioURL: player.loadedURL,
+                            chapterArt: player.currentChapter?.artwork)
+                    }
                 }
             } label: {
                 Image(systemName: "square.and.arrow.up")

@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 2026-12-25. This policy is about Casterr for iPhone from the App Store.
+Last updated 2026-12-27. This policy is about Casterr for iPhone from the App Store.
 
 ## What Casterr collects
 
@@ -9,7 +9,7 @@ Nothing. Casterr has no account, no analytics, no ads and no tracking, and there
 ## Network connections
 
 - **Podcast publishers.** Casterr downloads feeds, show art and episodes straight from the servers that host each show, when you open the app and when iOS lets it check for new episodes in the background. Those servers see requests from your iPhone, as they would from any podcast app.
-- **Apple's podcast directory.** When you search for shows, see the Popular now list, share an Apple Podcasts or Podlink link to Casterr or import your shows from Apple Podcasts, Casterr asks Apple's public podcast directory. Casterr also searches it for the title of each show you have, to find the show's Apple ID, so that the links you share never hold a feed address. Apple gets your search words, the titles of your shows, your region and the Apple IDs of the shows that Casterr looks up.
+- **Apple's podcast directory.** Casterr has no server. Your iPhone asks Apple's public podcast directory directly when you search for shows, see the Popular now list, share an Apple Podcasts or Podlink link to Casterr or import your shows from Apple Podcasts. It also looks up each of your shows there by its title, so that the links you share hold an Apple ID and never a feed address. Apple sees these requests: your search words, the titles of your shows, your region and the shows' Apple IDs.
 - **Your iCloud account.** The shows you follow, your Queue and Inbox, where you are in each episode, your bookmarks and your settings sync through your private iCloud database. Only your Apple Account can read it. To turn sync off, open the Settings app, tap your name, then iCloud.
 - **Apple's speech model.** The first time Casterr writes a bookmark note, iOS can download Apple's English speech model to your iPhone.
 

@@ -63,3 +63,7 @@ These listing changes can only go out with a new version, so make them in App St
 ## Accessibility labels on the App Store (added 2026-12-10)
 
 The store page says the developer hasn't said which accessibility features Casterr supports. Fill in Apple's accessibility labels in App Store Connect; that needs no new version. Claim only what is checked: Dark Interface is supported; Larger Text needs a pass over the main screens at the largest text size (the previews help); VoiceOver needs a real pass through the common tasks before it is claimed. Not started.
+
+## AI summary when sharing a video or a clip (added 2026-12-28)
+
+An idea, not started. When the listener shares a file's video or a clip, offer an AI summary to go with it. For a video the summary comes from the episode's and the show's data. For a clip it comes from the same data plus the clipped section.

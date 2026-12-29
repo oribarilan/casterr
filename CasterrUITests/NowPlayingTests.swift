@@ -1,39 +1,6 @@
 import XCTest
 
 final class NowPlayingTests: UITestCase {
-    /// The AirPlay button sits across from Share, with the same size.
-    @MainActor
-    func testAirPlay() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments = [
-            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
-            "YES",
-        ]
-        app.launch()
-
-        app.tabBars.buttons["Shows"].tap()
-        subscribe(to: feed)
-        let show = app.buttons["Planet Money, NPR"]
-        XCTAssertTrue(show.waitForExistence(timeout: 30))
-        show.tap()
-        let episode = app.buttons.matching(identifier: "episode").firstMatch
-        XCTAssertTrue(episode.waitForExistence(timeout: 10))
-        episode.playFromRow()
-        XCTAssertTrue(app.buttons["miniPlayer"].waitForExistence(timeout: 15))
-        app.buttons["miniPlayer"].tap()
-
-        let airPlay = app.buttons["AirPlay"]
-        XCTAssertTrue(airPlay.waitForExistence(timeout: 5), "no AirPlay button")
-        let share = app.buttons["nowPlayingShare"]
-        XCTAssertEqual(airPlay.frame.midY, share.frame.midY, accuracy: 2, "AirPlay isn't across from Share")
-        XCTAssertLessThan(airPlay.frame.maxX, app.frame.midX, "AirPlay isn't on the left")
-        XCTAssertEqual(airPlay.frame.width, share.frame.width, accuracy: 1, "AirPlay isn't the size of Share")
-        // The simulator has no AirPlay devices and opens no list, so the list is an iPhone check.
-        XCTAssertTrue(airPlay.isHittable)
-        snapshot("30 AirPlay Button")
-    }
-
     /// A tap anywhere on the mini player opens Now Playing, even with short titles that leave the bar mostly empty:
     /// on the art, in the middle, and in the empty spot beside the play button.
     @MainActor
@@ -178,7 +145,16 @@ final class NowPlayingTests: UITestCase {
         let pill = app.buttons["chapterPill"]
         XCTAssertTrue(pill.waitForExistence(timeout: 30), "no chapter pill")
         XCTAssertTrue(pill.label.hasPrefix("Chapter 1 of "), pill.label)
+        XCTAssertGreaterThanOrEqual(pill.frame.height, 43.9)
+        XCTAssertGreaterThanOrEqual(pill.frame.width, 199.9)
+        XCTAssertLessThanOrEqual(pill.frame.width, app.sliders.firstMatch.frame.width + 1)
         snapshot("17 Chapter Pill")
+        app.buttons["firstNotesLines"].tap()
+        let closeNotes = app.buttons["closeNotes"]
+        XCTAssertTrue(closeNotes.waitForExistence(timeout: 5))
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 5), "the pill shows with the notes open")
+        closeNotes.tap()
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
         pill.tap()
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'min left'")).firstMatch.waitForExistence(
@@ -218,6 +194,8 @@ final class NowPlayingTests: UITestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [untilChapterEnd], timeout: 5), .completed, "sleep timer says \(timer.value ?? "nil")"
         )
+        XCTAssertTrue(thisChapter.waitForNonExistence(timeout: 5))
+        snapshot("20c Chapter Timer")
     }
 
     /// Now Playing's share menu offers Share Episode and Share Clip, and Share Episode opens the share sheet.

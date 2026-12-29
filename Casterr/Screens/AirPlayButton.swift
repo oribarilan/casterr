@@ -1,13 +1,14 @@
 import AVKit
 import SwiftUI
 
-/// Apple's AirPlay button, in a round button like Share in Now Playing. A tap opens the system list of audio devices.
-/// The icon is tangerine while audio plays on another device. Apple's button already says "AirPlay" to VoiceOver.
+/// Apple's AirPlay button, with the look of the other round controls in Now Playing. A tap opens the system list of
+/// audio devices. The icon is tangerine while audio plays on another device. Apple's button already says "AirPlay" to
+/// VoiceOver.
 struct AirPlayButton: View {
     var body: some View {
         RoutePicker()
-            .frame(width: 44, height: 44)
-            .background(.white.opacity(0.14), in: .circle)
+            .frame(width: 52, height: 44)
+            .background(.white.opacity(0.14), in: .capsule)
     }
 }
 

@@ -97,7 +97,7 @@ final class OnboardingTests: UITestCase {
         XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 3))
         // The oldest unseen version is at the bottom, below the screen once the list is long.
         let oldest = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Version 0.2'")).firstMatch
-        for _ in 0..<12 where !oldest.exists { app.swipeUp() }
+        for _ in 0..<20 where !oldest.exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(oldest.exists, "no 0.2 section")
         XCTAssertFalse(
             app.staticTexts["VERSION 0.1"].exists || app.staticTexts["Version 0.1"].exists, "lists 0.1, already seen")
@@ -114,7 +114,7 @@ final class OnboardingTests: UITestCase {
         version.tap()
         XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 3))
         let first = { [app] in app!.staticTexts["VERSION 0.1"].exists || app!.staticTexts["Version 0.1"].exists }
-        for _ in 0..<12 where !first() { app.swipeUp() }
+        for _ in 0..<20 where !first() { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(first(), "Settings should list every version")
     }
 }

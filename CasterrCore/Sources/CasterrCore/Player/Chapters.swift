@@ -58,7 +58,7 @@ public enum ShowNotesChapters {
 
     private static func lines(of html: String) -> [String] {
         let broken = html.replacing(/(?i)<br\s*\/?>|<\/p>|<\/li>|<\/div>/, with: "\n")
-        let text = HTMLText.decodingEntities(broken.replacing(/<[^>]+>/, with: ""))
+        let text = HTMLText.decodingEntities(broken.replacing(/<[^<>]+>/, with: ""))
         return text.split(whereSeparator: \.isNewline).map(String.init)
     }
 

@@ -203,6 +203,11 @@ struct SettingsView: View {
                     } label: {
                         Label("Report a Bug", systemImage: "ladybug")
                     }
+                    NavigationLink {
+                        CreditsView()
+                    } label: {
+                        Label("Credits", systemImage: "hands.clap")
+                    }
                 } header: {
                     Text("About")
                 } footer: {

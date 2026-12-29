@@ -6,8 +6,11 @@ struct BookmarkButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button("Bookmark", systemImage: "bookmark") { Task { await model.bookmark() } }
-            .labelStyle(.iconOnly)
+        Button {
+            Task { await model.bookmark() }
+        } label: {
+            Label("Bookmark", systemImage: "bookmark").labelStyle(.iconOnly).roundControl()
+        }
     }
 }
 

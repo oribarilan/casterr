@@ -119,6 +119,28 @@ final class SettingsTests: UITestCase {
         snapshot("29 Report Preview")
     }
 
+    /// Credits shows FeedKit's license notice, which has to ship with the app.
+    @MainActor
+    func testCredits() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-hasSeenTip.notifyStarred", "YES", "-hasSeenTip.inboxCardSwipe", "YES", "-hasSeenOnboarding",
+            "YES",
+        ]
+        app.launch()
+        app.navigationBars["Queue"].buttons["Settings"].tap()
+        let row = app.buttons["Credits"]
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+
+        XCTAssertTrue(app.navigationBars["Credits"].waitForExistence(timeout: 5))
+        let notice = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS 'Nuno Dias' AND label CONTAINS 'WARRANTY'"))
+        XCTAssertTrue(notice.firstMatch.exists, "no FeedKit license notice")
+        snapshot("29a Credits")
+    }
+
     /// The Easy Resume switch in Playback starts on, and a change is saved.
     @MainActor
     func testEasyResumeSwitch() throws {

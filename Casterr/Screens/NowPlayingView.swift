@@ -5,6 +5,7 @@ struct NowPlayingView: View {
     @Environment(Player.self) private var player
     @Environment(\.displayScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric private var showLineHeight: CGFloat = 22
     /// Closes Now Playing and opens the show page.
     let openShow: (ShowKey) -> Void
     @State private var controlSheet: ControlSheetKind?
@@ -13,29 +14,166 @@ struct NowPlayingView: View {
     @State private var showArt: UIImage?
     @State private var clipRequest: ClipRequest?
     @State private var fileShare: FileShare?
+    /// The notes of the episode they were loaded for, or nil notes when it has none.
+    @State private var loaded: (episode: EpisodeKey, notes: ShowNotes?)?
+    /// The episode whose notes are open. Another episode has another key, so its art shows.
+    @State private var openNotes: EpisodeKey?
 
     var body: some View {
+        VStack(spacing: 20) {
+            Group {
+                if let notes, let episode = player.episode, openNotes == episode.key {
+                    NotesReader(
+                        notes: notes, title: episode.title, artworkURL: player.show?.artworkURL,
+                        showTitle: player.show?.title ?? ""
+                    ) {
+                        showLine
+                    } close: {
+                        withAnimation { openNotes = nil }
+                    }
+                } else {
+                    listening.dynamicTypeSize(...Self.largestText)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            controls.dynamicTypeSize(...Self.largestText)
+        }
+        .padding()
+        .overlay(alignment: .topTrailing) {
+            shareMenu.dynamicTypeSize(...DynamicTypeSize.xLarge).padding(.trailing, 18).padding(.top, 8)
+        }
+        .background(
+            LinearGradient(colors: [tint, tint.mix(with: .black, by: 0.45)], startPoint: .top, endPoint: .bottom)
+        )
+        .tint(.white)
+        .environment(\.colorScheme, .dark)
+        .task(id: player.show?.artworkURL) { await loadTint() }
+        .task(id: player.episode?.key) {
+            openNotes = nil
+            guard let episode = player.episode else { return }
+            let notes = await ShowNotes.load(episode)
+            // A slow load must not replace the notes of the episode that started since.
+            guard !Task.isCancelled else { return }
+            loaded = (episode.key, notes)
+        }
+        .bookmarkToast()
+        .cassyToast()
+        .sheet(item: $controlSheet) { kind in
+            switch kind {
+            case .speed: SpeedSheet()
+            case .voiceBoost: VoiceBoostSheet()
+            case .sleepTimer: SleepTimerSheet()
+            }
+        }
+        .sheet(item: $clipRequest) { ClipEditor(request: $0) }
+        .fileShareSheet($fileShare)
+    }
+
+    /// The art and what's playing. The text takes the height it needs, and the art gets the rest.
+    private var listening: some View {
         VStack(spacing: 24) {
             artwork
-                .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
-
             VStack(spacing: 4) {
                 Text(player.episode?.title ?? "").font(.headline.weight(.heavy)).multilineTextAlignment(.center)
-                Button(player.show?.title ?? "") {
-                    if let show = player.show?.key { openShow(show) }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("nowPlayingShow")
-                .accessibilityHint("Opens the show page")
-                ChapterPill()
-                    .padding(.top, 6)
+                showLine
+                firstLines.padding(.top, 6)
+                ChapterPill().padding(.top, 8)
             }
+            .layoutPriority(1)
+        }
+        // Clear of Share, which sits in the corner.
+        .padding(.top, 44)
+    }
+
+    /// The show, which opens its page, and the release date. A long show name gives way to the date.
+    private var showLine: some View {
+        HStack(spacing: 0) {
+            Button {
+                if let show = player.show?.key { openShow(show) }
+            } label: {
+                Text(player.show?.title ?? "").lineLimit(1)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("nowPlayingShow")
+            .accessibilityHint("Opens the show page")
+            if let releaseDate {
+                Text(" · " + releaseDate)
+                    .fixedSize()
+                    .accessibilityLabel("Released \(releaseDate)")
+                    .accessibilityIdentifier("releaseDate")
+            }
+        }
+        .foregroundStyle(.secondary)
+        // The tap area is taller than the line, so it takes only the line's height.
+        .padding(.vertical, min(0, (showLineHeight - 44) / 2))
+    }
+
+    /// Nil for a file in Shared with Casterr, whose date is the day it was shared.
+    private var releaseDate: String? {
+        guard let episode = player.episode, episode.showKey != .shared else { return nil }
+        return episode.publishDate.map { ReleaseDateText.text($0) }
+    }
+
+    /// The start of the notes. While they load, the lines keep their place.
+    @ViewBuilder private var firstLines: some View {
+        if let episode = player.episode, episode.showKey != .shared,
+            notes != nil || (isLoadingNotes && episode.summary != nil)
+        {
+            FirstNotesLines(notes: notes) {
+                withAnimation { openNotes = episode.key }
+            }
+        }
+    }
+
+    private var isLoadingNotes: Bool { loaded?.episode != player.episode?.key }
+
+    /// Nil until the playing episode's notes are ready, and for an episode without any.
+    private var notes: ShowNotes? { isLoadingNotes ? nil : loaded?.notes }
+
+    /// At the bottom, near the thumb, with play lowest. They stay in place when the notes open.
+    private var controls: some View {
+        VStack(spacing: 20) {
+            HStack(spacing: 0) {
+                Button {
+                    controlSheet = .speed
+                } label: {
+                    Text(player.speed.title).roundControl()
+                }
+                .accessibilityIdentifier("speed")
+                Spacer(minLength: 4)
+                Button {
+                    controlSheet = .voiceBoost
+                } label: {
+                    Image(systemName: "waveform").roundControl(on: player.voiceBoost)
+                }
+                .accessibilityIdentifier("voiceBoost")
+                .accessibilityLabel("Voice boost")
+                .accessibilityValue(player.voiceBoost ? "On" : "Off")
+                Spacer(minLength: 4)
+                BookmarkButton()
+                Spacer(minLength: 4)
+                SleepTimerButton { controlSheet = .sleepTimer }
+                Spacer(minLength: 4)
+                AirPlayButton()
+            }
+            .buttonStyle(.plain)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            // Larger text would push the row past the screen when the sleep timer counts down.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .padding(.horizontal, 4)
 
             scrubber
 
-            HStack(spacing: 40) {
-                Button("Back 15 seconds", systemImage: "gobackward.15") { player.skipBack() }
+            HStack(spacing: 32) {
+                Button {
+                    player.skipBack()
+                } label: {
+                    Label("Back 15 seconds", systemImage: "gobackward.15").tapArea()
+                }
                 Button {
                     Task { try? await player.togglePlayPause() }
                 } label: {
@@ -56,56 +194,15 @@ struct NowPlayingView: View {
                 }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 .accessibilityIdentifier(player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                Button("Forward 30 seconds", systemImage: "goforward.30") { player.skipForward() }
+                Button {
+                    player.skipForward()
+                } label: {
+                    Label("Forward 30 seconds", systemImage: "goforward.30").tapArea()
+                }
             }
             .labelStyle(.iconOnly)
             .font(.title)
-
-            HStack {
-                Button {
-                    controlSheet = .speed
-                } label: {
-                    Text(player.speed.title).roundControl()
-                }
-                .accessibilityIdentifier("speed")
-                Spacer()
-                Button {
-                    controlSheet = .voiceBoost
-                } label: {
-                    Image(systemName: "waveform").roundControl(on: player.voiceBoost)
-                }
-                .accessibilityIdentifier("voiceBoost")
-                .accessibilityLabel("Voice boost")
-                .accessibilityValue(player.voiceBoost ? "On" : "Off")
-                Spacer()
-                BookmarkButton().roundControl()
-                Spacer()
-                SleepTimerButton { controlSheet = .sleepTimer }
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 18)
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topTrailing) { shareMenu.padding(.trailing, 18).padding(.top, 8) }
-        .overlay(alignment: .topLeading) { AirPlayButton().padding(.leading, 18).padding(.top, 8) }
-        .background(
-            LinearGradient(colors: [tint, tint.mix(with: .black, by: 0.45)], startPoint: .top, endPoint: .bottom)
-        )
-        .tint(.white)
-        .environment(\.colorScheme, .dark)
-        .task(id: player.show?.artworkURL) { await loadTint() }
-        .bookmarkToast()
-        .cassyToast()
-        .sheet(item: $controlSheet) { kind in
-            switch kind {
-            case .speed: SpeedSheet()
-            case .voiceBoost: VoiceBoostSheet()
-            case .sleepTimer: SleepTimerSheet()
-            }
-        }
-        .sheet(item: $clipRequest) { ClipEditor(request: $0) }
-        .fileShareSheet($fileShare)
     }
 
     /// Share Episode and Share Clip. A file shared to Casterr has no link, so it gets Share File and
@@ -137,15 +234,31 @@ struct NowPlayingView: View {
         }
     }
 
+    private static let artSize: CGFloat = 280
+    /// Larger text would push the controls off a small iPhone. The open notes have no limit.
+    private static let largestText = DynamicTypeSize.accessibility2
+
+    /// Up to 280 points, and smaller when the screen is short. It's drawn at 280 and scaled, so every size uses the
+    /// same loaded picture.
+    private var artwork: some View {
+        GeometryReader { proxy in
+            picture
+                .scaleEffect(min(proxy.size.width, proxy.size.height, Self.artSize) / Self.artSize)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .frame(maxHeight: Self.artSize)
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
+    }
+
     /// The playing chapter's picture when the file has one, otherwise the show's art.
-    @ViewBuilder private var artwork: some View {
+    @ViewBuilder private var picture: some View {
         if let data = player.currentChapter?.artwork, let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFill()
-                .frame(width: 280, height: 280)
-                .clipShape(.rect(cornerRadius: 280 * 0.23))
+                .frame(width: Self.artSize, height: Self.artSize)
+                .clipShape(.rect(cornerRadius: Self.artSize * 0.23))
                 .accessibilityHidden(true)
         } else {
-            ArtworkView(url: player.show?.artworkURL, title: player.show?.title ?? "", size: 280)
+            ArtworkView(url: player.show?.artworkURL, title: player.show?.title ?? "", size: Self.artSize)
         }
     }
 
@@ -157,7 +270,7 @@ struct NowPlayingView: View {
         showArt = nil
         tint = Self.plainTint
         // The size of the art on screen, so it comes from memory.
-        guard let url = player.show?.artworkURL, let art = await ArtCache.image(for: url, pixels: 280 * scale),
+        guard let url = player.show?.artworkURL, let art = await ArtCache.image(for: url, pixels: Self.artSize * scale),
             let rgb = await Self.averageColor(of: art), !Task.isCancelled
         else { return }
         showArt = art
@@ -186,136 +299,12 @@ struct NowPlayingView: View {
     }
 }
 
-/// The playing chapter, filling as it plays. Tapping it lists every chapter.
-private struct ChapterPill: View {
-    @Environment(Player.self) private var player
-    @State private var showingList = false
-
-    var body: some View {
-        let progress = player.chapterProgress
-        if let index = progress.current {
-            let chapter = player.chapters[index]
-            Button {
-                showingList = true
-            } label: {
-                HStack(spacing: 4) {
-                    Text(chapter.title).fontWeight(.semibold).lineLimit(1)
-                    Text("· \(index + 1) of \(player.chapters.count)").foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold))
-                }
-                .font(.footnote)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background {
-                    ProgressFill(fraction: progress.fractions[index], color: .white.opacity(0.16))
-                        .background(.white.opacity(0.14))
-                        .clipShape(.capsule)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chapter \(index + 1) of \(player.chapters.count), \(chapter.title)")
-            .accessibilityHint("Shows all chapters")
-            .accessibilityIdentifier("chapterPill")
-            .sheet(isPresented: $showingList) { ChapterList() }
-        }
-    }
-}
-
-/// Every chapter as its own progress bar: played ones full and faint, the playing one partway with its time left.
-private struct ChapterList: View {
-    @Environment(Player.self) private var player
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        let progress = player.chapterProgress
-        NavigationStack {
-            ScrollViewReader { proxy in
-                List(Array(player.chapters.enumerated()), id: \.offset) { index, chapter in
-                    let isPlaying = index == progress.current
-                    let isPlayed = progress.current.map { index < $0 } ?? false
-                    Button {
-                        player.jump(to: chapter)
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "speaker.wave.2.fill")
-                                .foregroundStyle(Color.tangerine)
-                                .opacity(isPlaying ? 1 : 0)
-                            Text(chapter.start.clock).monospacedDigit().foregroundStyle(.secondary)
-                                .frame(width: 64, alignment: .leading)
-                            let alignment: HorizontalAlignment = chapter.title.isRightToLeft ? .trailing : .leading
-                            VStack(alignment: alignment, spacing: 2) {
-                                Text(chapter.title)
-                                    .fontWeight(isPlaying ? .semibold : .regular)
-                                    .foregroundStyle(isPlayed ? .secondary : .primary)
-                                    .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
-                                if isPlaying, let minutes = progress.minutesLeft {
-                                    Text("\(minutes) min left").font(.caption.weight(.semibold)).foregroundStyle(
-                                        Color.tangerine)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowBackground(
-                        ProgressFill(
-                            fraction: progress.fractions[index],
-                            color: isPlaying ? Color.tangerine.opacity(0.25) : .primary.opacity(0.07)
-                        )
-                    )
-                    .accessibilityLabel("\(chapter.title), starts at \(chapter.start.clock)")
-                    .accessibilityValue(
-                        isPlaying
-                            ? "Playing\(progress.minutesLeft.map { ", \($0) min left" } ?? "")"
-                            : isPlayed ? "Played" : ""
-                    )
-                    .id(index)
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                // Keep the chapter before the playing one in view, so the list shows where you came from.
-                .onAppear {
-                    if let current = progress.current, current > 1 { proxy.scrollTo(current - 1, anchor: .top) }
-                }
-            }
-            .navigationTitle("Chapters")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .presentationDetents([.medium, .large])
-        .presentationBackground(Color(white: 0.11))
-        .environment(\.colorScheme, .dark)
-    }
-}
-
-/// A fill from the left edge, like the scrubber, whatever the text direction.
-private struct ProgressFill: View {
-    let fraction: Double
-    let color: Color
-
-    var body: some View {
-        Rectangle().fill(color)
-            .scaleEffect(x: fraction, anchor: .leading)
-            .environment(\.layoutDirection, .leftToRight)
-    }
-}
-
-extension String {
-    /// True when the first letter is Hebrew or Arabic, so the title lines up on the right.
-    fileprivate var isRightToLeft: Bool {
-        guard let scalar = unicodeScalars.first(where: { CharacterSet.letters.contains($0) }) else { return false }
-        return (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFDFF).contains(scalar.value)
-            || (0xFE70...0xFEFF).contains(scalar.value)
-    }
-}
-
 private enum ControlSheetKind: Identifiable {
     case speed, voiceBoost, sleepTimer
     var id: Self { self }
 }
 
-/// The sheet each control under the play button opens: name and value on top, an optional line under them,
+/// The sheet each control above the scrubber opens: name and value on top, an optional line under them,
 /// the control, and an optional "Use my default" switch. All three share one height.
 private struct ControlSheet<Control: View>: View {
     let title: String
@@ -460,7 +449,7 @@ private struct VoiceBoostSheet: View {
     }
 }
 
-/// The moon under the play button, with the time left, "Chapter", or "End" while a timer runs.
+/// The moon in the row of small buttons, with the time left, "Chapter", or "End" while a timer runs.
 private struct SleepTimerButton: View {
     @Environment(Player.self) private var player
     let action: () -> Void
@@ -567,8 +556,13 @@ extension PlaybackSpeed {
 }
 
 extension View {
-    /// The round buttons under the play controls. White when the control is on.
-    fileprivate func roundControl(on: Bool = false) -> some View {
+    /// Gives a small icon the 44 by 44 points that a finger needs.
+    fileprivate func tapArea() -> some View {
+        frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+    }
+
+    /// The round buttons above the scrubber, and Close notes. White when the control is on.
+    func roundControl(on: Bool = false) -> some View {
         font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
             .frame(minWidth: 52, minHeight: 44)

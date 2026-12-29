@@ -2,6 +2,16 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.6
+
+- Now Playing shows when the episode came out, next to the show name.
+- Now Playing shows the start of the show notes, and a tap on them opens the full notes with links you can tap.
+- In the Inbox, the Queue and everywhere else, a new episode says "Today", "Yesterday" or "2 days ago" instead of a date for its first week.
+- The controls in Now Playing are at the bottom, near your thumb, with play lowest.
+- AirPlay is now in the row of small buttons in Now Playing.
+- The chapter button and the skip buttons in Now Playing are easier to tap.
+- Settings has a Credits page that names the software Casterr is built with.
+
 ## 1.5.2
 
 - When Casterr can't reach a show's feed, the message now also tells you to check your connection.

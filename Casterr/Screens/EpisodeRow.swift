@@ -324,7 +324,7 @@ struct EpisodeRow: View {
                 .lineLimit(2)
                 .foregroundStyle(played ? .secondary : .primary)
             HStack {
-                if let date = episode.publishDate { Text(date, format: .dateTime.day().month().year()) }
+                if let date = episode.publishDate { Text(ReleaseDateText.text(date)) }
                 if let minutesLeft {
                     Text("\(minutesLeft) min left")
                 } else if let duration = episode.duration {

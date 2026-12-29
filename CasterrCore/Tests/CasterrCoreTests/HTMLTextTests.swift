@@ -15,6 +15,11 @@ struct HTMLTextTests {
         #expect(HTMLText.decodingEntities("Don&#x2019;t") == "Don\u{2019}t")
     }
 
+    @Test func accentedLettersAndSignsDecode() {
+        #expect(
+            HTMLText.decodingEntities("Caf&eacute; &Uuml;ber &szlig; &yuml; &copy; &euro;5") == "Café Über ß ÿ © €5")
+    }
+
     @Test func numberThatIsNoCharacterStaysAsText() {
         #expect(HTMLText.decodingEntities("&#99999999;") == "&#99999999;")
     }

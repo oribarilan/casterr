@@ -76,6 +76,8 @@ public struct EpisodeInfo: Equatable, Sendable {
     public var summary: String?
     /// The episode's description without HTML tags or entities, with runs of whitespace collapsed.
     public var plainSummary: String? { HTMLText.plain(summary) }
+    /// The episode's description with its paragraphs and links, or nil when it has no text.
+    public var notes: AttributedString? { ShowNotesText.attributed(summary) }
     /// The episode's own page from its feed.
     public var webPage: URL?
     /// The file size the feed lists, often missing or wrong.

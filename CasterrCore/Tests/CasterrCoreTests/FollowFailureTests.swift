@@ -76,7 +76,9 @@ struct FollowFailureTests {
 
     @Test func eachErrorSaysWhy() {
         #expect(SubscribeError.offline.localizedDescription == "You're offline. Connect and try again.")
-        #expect(SubscribeError.unreachable.localizedDescription == "Couldn't reach the show's feed. Try again later.")
+        #expect(
+            SubscribeError.unreachable.localizedDescription
+                == "Couldn't reach the show's feed. Check your connection, or try again later.")
         #expect(SubscribeError.notAPodcast.localizedDescription == "That feed isn't a podcast Casterr can read.")
         #expect(SubscribeError.invalidURL.localizedDescription == "That isn't a web address.")
     }

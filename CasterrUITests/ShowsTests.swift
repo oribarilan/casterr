@@ -25,7 +25,8 @@ final class ShowsTests: UITestCase {
         app.buttons["Cancel"].tap()
         subscribe(to: "https://nonexistent.invalid/feed.xml")
         XCTAssertTrue(
-            app.staticTexts["Couldn't reach the show's feed. Try again later."].waitForExistence(timeout: 20))
+            app.staticTexts["Couldn't reach the show's feed. Check your connection, or try again later."]
+                .waitForExistence(timeout: 20))
         app.buttons["Cancel"].tap()
         subscribe(to: feed)
         let show = app.buttons["Planet Money, NPR"]
@@ -315,7 +316,7 @@ final class ShowsTests: UITestCase {
 
         // A name under .invalid never resolves, so the phone is online and the feed still can't be reached.
         subscribe(to: "https://casterr.invalid/feed.xml")
-        let message = app.staticTexts["Couldn't reach the show's feed. Try again later."]
+        let message = app.staticTexts["Couldn't reach the show's feed. Check your connection, or try again later."]
         XCTAssertTrue(message.waitForExistence(timeout: 30))
         snapshot("29 Follow Failed")
         app.buttons["reportFollowFailure"].tap()

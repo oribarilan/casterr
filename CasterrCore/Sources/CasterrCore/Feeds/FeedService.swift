@@ -24,7 +24,7 @@ extension SubscribeError: LocalizedError {
         switch self {
         case .invalidURL: "That isn't a web address."
         case .notAPodcast: "That feed isn't a podcast Casterr can read."
-        case .unreachable: "Couldn't reach the show's feed. Try again later."
+        case .unreachable: "Couldn't reach the show's feed. Check your connection, or try again later."
         case .offline: "You're offline. Connect and try again."
         }
     }

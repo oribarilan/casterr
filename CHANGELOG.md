@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.5.2
+
+- When Casterr can't reach a show's feed, the message now also tells you to check your connection.
+
 ## 1.5.1
 
 - A file in Shared with Casterr, and an episode of a show you don't follow, now keep the speed and voice boost you set in Now Playing.

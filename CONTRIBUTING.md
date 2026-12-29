@@ -92,6 +92,7 @@ To do the same from your Mac, set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_I
 - `AGENTS.md` lists the rules the code follows, written for coding agents and useful for people too.
 - `CHANGELOG.md` is what the app shows in What's New.
 - `docs/` is the website, a single page that GitHub Pages serves from main.
+- `appstore/screenshots.py` makes the App Store screenshots and the README's GIF from the same HTML twin as the teaser.
 - `teaser/` is the teaser video, played by an HTML twin of the app. Run `swift teaser/assets.swift` once, open `teaser/index.html` through a local web server to preview, and run `teaser/export.py` (Playwright for Python and ffmpeg) to render the MP4.
   The music is "Turn This Up a Little Louder!" by Michael Ramir C., from [Mixkit](https://mixkit.co/free-stock-music/turn-this-up-a-little-louder-1048/), under the [Mixkit Stock Music Free License](https://mixkit.co/license/). The assets script downloads it. Don't commit it.
   The website's copy comes from that MP4: `ffmpeg -i teaser/out/casterr-teaser.mp4 -vf "scale=720:1280:flags=lanczos,fps=30" -c:v libx264 -pix_fmt yuv420p -crf 26 -preset slow -c:a aac -b:a 96k -movflags +faststart docs/videos/casterr-teaser.mp4`, and the poster is a frame from the end card in `docs/images/teaser-poster.jpg`.

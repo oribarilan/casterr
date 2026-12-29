@@ -16,29 +16,29 @@ const teaserContent = {
   queue: {
     inbox: 3,
     rows: [
-      { id: "queue-the-daily", show: "the-daily", star: true, symbol: "waveform", label: "Playing", status: ["Downloaded"], title: "The Race to Build a Better Battery", date: "5 Dec 2026", length: "19 min left" },
-      { id: "queue-up-first", show: "up-first", star: true, status: ["Downloaded"], title: "Budget Deadline, Winter Storm Warning, Playoff Picture", date: "5 Dec 2026", length: "14:02" },
-      { id: "queue-radiolab", show: "radiolab", star: true, status: ["Downloaded"], title: "The Almost Perfect Match", date: "4 Dec 2026", length: "54:35" },
-      { id: "queue-99-invisible", show: "99-invisible", star: true, title: "Lawyer Up", date: "1 Dec 2026", length: "50:30" },
-      { id: "queue-planet-money", show: "planet-money", title: "Why the price of eggs keeps jumping", date: "5 Dec 2026", length: "24:51" },
+      { id: "queue-the-daily", show: "the-daily", star: true, symbol: "waveform", label: "Playing", status: ["Downloaded"], title: "The Race to Build a Better Battery", date: "Today", length: "19 min left" },
+      { id: "queue-up-first", show: "up-first", star: true, status: ["Downloaded"], title: "Budget Deadline, Winter Storm Warning, Playoff Picture", date: "Today", length: "14:02" },
+      { id: "queue-radiolab", show: "radiolab", star: true, status: ["Downloaded"], title: "The Almost Perfect Match", date: "Yesterday", length: "54:35" },
+      { id: "queue-99-invisible", show: "99-invisible", star: true, title: "Lawyer Up", date: "4 days ago", length: "50:30" },
+      { id: "queue-planet-money", show: "planet-money", title: "Why the price of eggs keeps jumping", date: "Today", length: "24:51" },
     ],
   },
   inbox: {
     // The top card and the episodes that take the card after it, then the rows under "Also new".
     cards: [
-      { id: "card-planet-money", show: "planet-money", showTitle: "Planet Money", title: "Why the price of eggs keeps jumping", date: "5 Dec 2026", length: "24:51", summary: "Bird flu, big buyers and a supply chain with no slack. We follow one carton of eggs from the farm to your fridge, and count who gets paid along the way." },
-      { id: "card-pod-save-america", show: "pod-save-america", showTitle: "Pod Save America", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40", summary: "The week's biggest fights in Congress, what they mean for next year, and a listener question about the budget deadline." },
-      { id: "card-crime-junkie", show: "crime-junkie", showTitle: "Crime Junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "3 Dec 2026", length: "47:12", summary: "A day hike, a missing hiker, and the trail cameras that tell a different story about the last hour anyone saw her." },
+      { id: "card-planet-money", show: "planet-money", showTitle: "Planet Money", title: "Why the price of eggs keeps jumping", date: "Today", length: "24:51", summary: "Bird flu, big buyers and a supply chain with no slack. We follow one carton of eggs from the farm to your fridge, and count who gets paid along the way." },
+      { id: "card-pod-save-america", show: "pod-save-america", showTitle: "Pod Save America", title: "The Week in Washington", date: "Today", length: "1:12:40", summary: "The week's biggest fights in Congress, what they mean for next year, and a listener question about the budget deadline." },
+      { id: "card-crime-junkie", show: "crime-junkie", showTitle: "Crime Junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "Yesterday", released: "4 Dec 2026", length: "47:12", summary: "A day hike, a missing hiker, and the trail cameras that tell a different story about the last hour anyone saw her." },
     ],
     rows: [
-      { id: "inbox-pod-save-america", show: "pod-save-america", title: "The Week in Washington", date: "4 Dec 2026", length: "1:12:40" },
-      { id: "inbox-crime-junkie", show: "crime-junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "3 Dec 2026", length: "47:12" },
-      { id: "inbox-dateline", show: "dateline", title: "The Last Ride Home", date: "2 Dec 2026", length: "1:24:05" },
+      { id: "inbox-pod-save-america", show: "pod-save-america", title: "The Week in Washington", date: "Today", length: "1:12:40" },
+      { id: "inbox-crime-junkie", show: "crime-junkie", title: "MISSING: The Hiker on Cedar Ridge", date: "Yesterday", length: "47:12" },
+      { id: "inbox-dateline", show: "dateline", title: "The Last Ride Home", date: "4 days ago", released: "1 Dec 2026", length: "1:24:05" },
     ],
   },
   mini: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily" },
   // The tint is ArtworkTint of The Daily's art; the bottom is the tint mixed with 45% black in OKLab, as SwiftUI does.
-  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", elapsed: "9:47", remaining: "-18:53", progress: 0.341, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"],
+  nowPlaying: { show: "the-daily", title: "The Race to Build a Better Battery", showTitle: "The Daily", date: "Today", notes: "Solid-state batteries promise a phone that lasts for days. So why are they so hard to build, and who will get there first? A look inside the labs.", elapsed: "9:47", remaining: "-18:53", progress: 0.341, tint: ["rgb(20, 80, 89)", "rgb(4, 31, 35)"],
     // 28:40 long. It plays chapter 3 at 9:47; the teaser jumps to chapter 4.
     chapters: [["0:00", "Cold open"], ["2:41", "Why batteries wear out"], ["6:15", "The lithium squeeze"], ["12:05", "Solid-state cells"],
       ["18:30", "Who's building them"], ["24:10", "When you can buy one"]],
@@ -63,7 +63,9 @@ const calibrateContent = {
     ],
   },
   mini: { show: "radiolab", title: "The Almost Perfect Match", showTitle: "Radiolab" },
-  nowPlaying: { show: "radiolab", title: "The Almost Perfect Match", showTitle: "Radiolab", chapter: "", elapsed: "0:22", remaining: "-57:31", progress: 0.006, tint: ["rgb(89, 26, 12)", "rgb(35, 6, 2)"] },
+  // The UI test's "17 Chapter Pill" screenshot.
+  nowPlaying: { show: "atp", title: "723: The Musicians Are Hungry", showTitle: "Accidental Tech Podcast", date: "5 days ago", notes: "Pre-show: Casey learns about how BEVs work • 🗣️ New ATP Member’s special: ATP Movie Club: The Pirates of Silicon Valley", elapsed: "0:03", remaining: "-2:07:21", progress: 0, tint: ["rgb(20, 19, 17)", "rgb(3, 3, 3)"],
+    chapters: [["0:00", "Casey learns about EV “range”"], ...Array(20).fill(["", ""])], chapter: 0, chapterFraction: 0.008, minutesLeft: 6 },
 };
 
 function episodeRow(e) {
@@ -73,7 +75,7 @@ function episodeRow(e) {
     [e.label && `<span class="label word">${e.label}</span>`, ...(e.status || [])].filter(Boolean).join(" · "),
   ].join("");
   // An Inbox row has a slot for the countdown note.
-  return `<div class="row" id="${e.id}" data-show="${e.show}">
+  return `<div class="row" id="${e.id}" data-show="${e.show}" data-released="${e.released || ""}">
     <img class="art" src="${art(e.show)}" alt="">
     <div class="details">
       ${status ? `<div class="status">${status}</div>` : ""}
@@ -86,7 +88,7 @@ function episodeRow(e) {
 /** The Inbox card, as EpisodeRow's card face, with the Queue and Remove stamps that show while it is dragged.
  * The first card is on top and sets the height; the cards after it wait underneath, hidden. */
 function inboxCard(c, i, cards) {
-  return `<div class="face${i ? " later" : ""}" id="${c.id}" data-show="${c.show}" style="z-index:${cards.length - i}">
+  return `<div class="face${i ? " later" : ""}" id="${c.id}" data-show="${c.show}" data-released="${c.released || ""}" style="z-index:${cards.length - i}">
     <div class="top">
       <img class="art" src="${art(c.show)}" alt="">
       <div class="details">
@@ -199,11 +201,11 @@ function buildScreens(c) {
   <div id="sheet-dim"></div>
   <div id="now-playing" style="--tint-top:${np.tint[0]};--tint-bottom:${np.tint[1]}">
     <div class="grabber"></div>
-    <div class="np-round" style="left:18px">${symbol("airplayaudio")}</div>
     <div class="np-round" style="right:18px">${symbol("square.and.arrow.up")}</div>
     <img id="np-art" src="${art(np.show)}" alt="">
     <div id="np-title">${np.title}</div>
-    <div id="np-show">${np.showTitle}</div>
+    <div id="np-show">${np.showTitle} · ${np.date}</div>
+    <div id="np-notes"><span class="words">${np.notes}</span><span class="more">more</span></div>
     ${chapterPill(np)}
     <div id="np-scrub" style="--p:${np.progress}"><div class="track"></div><div class="fill"></div><div id="np-thumb"></div></div>
     <div id="np-times"><span id="np-elapsed">${np.elapsed}</span><span id="np-remaining">${np.remaining}</span></div>
@@ -217,6 +219,7 @@ function buildScreens(c) {
       <div id="np-boost">${symbol("waveform")}</div>
       <div id="np-bookmark">${symbol("bookmark")}</div>
       <div id="np-sleep">${symbol("moon.zzz")}</div>
+      <div id="np-airplay">${symbol("airplayaudio")}</div>
     </div>
     ${chapterList(np)}
     <div class="home-indicator"></div>

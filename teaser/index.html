@@ -444,6 +444,8 @@ beat("Hook", 0, 3, (t) => {
 // two seconds, and the episodes nobody touched leave on their own.
 const inboxAges = { "inbox-dateline": 4, "card-crime-junkie": 1 };
 const clockStart = 7.5, clockLength = 2.3;
+/** A release date as the app writes it: in words for the first week, then as a date. */
+const releaseDate = (age, date) => age >= 7 ? date : age === 0 ? "Today" : age === 1 ? "Yesterday" : `${age} days ago`;
 /** Days passed on the clock: fast at first, slowing down so the last days' countdown can be read. */
 const daysPassed = (t) => 14 * (1 - Math.pow(1 - span(t, clockStart, clockStart + clockLength), 2));
 /** When an untouched episode leaves: at 14 days, counted from its own day. */
@@ -500,6 +502,7 @@ beat("Inbox", popAt, inboxZero, (t) => {
   let rowsLeft = 3 - (t >= queueSwipe + 0.5 ? 1 : 0) - (t >= removeSwipe + 0.5 ? 1 : 0);
   for (const id of Object.keys(inboxAges)) {
     const el = $(`#${id}`), days = Math.ceil(14 - inboxAges[id] - elapsed);
+    text(el.querySelector(".meta span"), releaseDate(inboxAges[id] + Math.floor(elapsed), el.dataset.released));
     if (t > clockStart && days <= 3) {
       text(el.querySelector(".note"), days <= 0 ? "removed soon" : days === 1 ? "removed tomorrow" : `removed in ${days} days`);
     }
@@ -613,15 +616,17 @@ beat("Features", featuresAt.open, promisesAt, (t) => {
   label(t, "1x to 2x speed", where(speed), f.speed + 0.05, f.boost);
   label(t, "Voice boost", where($("#np-boost")), f.boost + 0.05, f.chapters);
   // The pill is centered with a translate, which where() doesn't count, so its left offset is its middle.
-  label(t, "Chapters", where(pill), f.chapters + 0.05, c.open, { side: "below", mid: where(pill).x });
+  // The label is small, so it fits between the pill and the controls.
+  const pillBox = where(pill);
+  label(t, "Chapters", { ...pillBox, h: pillBox.h - 6 }, f.chapters + 0.05, c.open, { side: "below", size: 13, mid: pillBox.x });
   label(t, "Notes that write themselves", where(toast), f.note + 0.3, f.more, { side: "below" });
 });
 // The camera, as the screen point it films and how close: on the speed, drifting to the boost, then the chapter pill, back
 // for the chapter list, in on the pill and the scrubber after the jump, then the bookmark with the toast in view, in on the
 // note as it types, and back out for "And more."
-const featureShots = keyframes([[16.4, { sx: 201, sy: 560, z: 1.6 }], [17.5, { sx: 95, sy: 700, z: 1.9 }], [19.8, {}],
-  [20.4, { sx: 150 }], [22.1, {}], [22.9, { sx: 201, sy: 545 }], [23.9, {}], [24.6, { sy: 620, z: 1.5 }], [25.8, {}],
-  [26.5, { sy: 490, z: 1.8 }], [27, {}], [27.8, { sy: 400, z: 1.45 }], [28.4, {}],
+const featureShots = keyframes([[16.4, { sx: 201, sy: 560, z: 1.6 }], [17.5, { sx: 95, sy: 632, z: 1.9 }], [19.8, {}],
+  [20.4, { sx: 150 }], [22.1, {}], [22.9, { sx: 201, sy: 590 }], [23.9, {}], [24.6, { sy: 620, z: 1.5 }], [25.8, {}],
+  [26.5, { sy: 625, z: 1.8 }], [27, {}], [27.8, { sy: 365, z: 1.45 }], [28.4, {}],
   [29.2, { sy: 150, z: 2.1 }], [31.4, {}], [32.3, { sy: 272, z: 1.15 }]]);
 
 // Beat 5: the promises, on the bar line at 34. The phone drops away. "No" stays, and the word after it changes on

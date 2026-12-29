@@ -121,16 +121,20 @@
 }
 #now-playing .grabber { position: absolute; left: 50%; top: 6px; width: 60px; height: 5px; margin-left: -30px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
 .np-round { position: absolute; top: 8px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center; font-size: 17px; }
-#np-art { position: absolute; left: 61px; top: 100px; width: 280px; height: 280px; border-radius: 64.4px; object-fit: cover; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35); }
-#np-title { position: absolute; left: 16px; right: 16px; top: 403px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 800; }
-#np-show { position: absolute; left: 16px; right: 16px; top: 428px; text-align: center; color: rgba(235, 235, 245, 0.6); }
-/* The chapter pill under the show name. It fills as the chapter plays. */
-#np-chapter { position: absolute; left: 50%; top: 449px; height: 26px; padding: 0 12px; border-radius: 13px; overflow: hidden; translate: -50% 0; opacity: 0; display: flex; align-items: center; background: rgba(255, 255, 255, 0.14); font-size: 13px; white-space: nowrap; --p: 0.3; }
+#np-art { position: absolute; left: 61px; top: 72px; width: 280px; height: 280px; border-radius: 64.4px; object-fit: cover; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35); }
+#np-title { position: absolute; left: 16px; right: 16px; top: 375.5px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 800; }
+#np-show { position: absolute; left: 16px; right: 16px; top: 400.7px; text-align: center; color: rgba(235, 235, 245, 0.6); }
+/* The start of the show notes: two lines that fade into "more". */
+#np-notes { position: absolute; left: 16px; right: 16px; top: 436px; height: 36px; overflow: hidden; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.8); }
+#np-notes .words { display: block; height: 36px; mask: linear-gradient(#000 0 0) top / 100% 18px no-repeat, linear-gradient(to left, transparent 32px, #000 64px) bottom / 100% 18px no-repeat; }
+#np-notes .more { position: absolute; right: 0; bottom: 0; font-weight: 700; color: #FFF; }
+/* The chapter pill under the show notes. It fills as the chapter plays. */
+#np-chapter { position: absolute; left: 50%; top: 488.5px; height: 44px; min-width: 200px; padding: 0 20px; border-radius: 22px; justify-content: center; overflow: hidden; translate: -50% 0; opacity: 0; display: flex; align-items: center; background: rgba(255, 255, 255, 0.14); font-size: 15px; white-space: nowrap; --p: 0.3; }
 #np-chapter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--p)); background: rgba(255, 255, 255, 0.16); }
-#np-chapter .label { position: relative; display: flex; align-items: center; gap: 4px; }
+#np-chapter .label { position: relative; top: -0.7px; display: flex; align-items: center; gap: 4px; }
 #np-chapter .label b { font-weight: 600; }
 #np-chapter .of { color: rgba(235, 235, 245, 0.6); }
-#np-chapter .sym { font-size: 9px; }
+#np-chapter .sym { font-size: 11px; }
 #np-chapter .next, #np-chapter.jumped .now { display: none; }
 #np-chapter.jumped .next { display: flex; }
 /* The chapter list sheet over Now Playing, at its medium height. */
@@ -150,22 +154,23 @@
 .ch-row.played .name { color: rgba(235, 235, 245, 0.6); }
 .ch-row.playing .name { font-weight: 600; }
 .ch-row .left { font-size: 12px; font-weight: 600; color: var(--tangerine); }
-#np-scrub { position: absolute; left: 16px; right: 16px; top: 476px; height: 24px; --p: 0.5; }
+#np-scrub { position: absolute; left: 16px; right: 16px; top: 632px; height: 24px; --p: 0.5; }
 #np-scrub .track { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
 #np-scrub .fill { position: absolute; left: 0; top: 9px; height: 6px; border-radius: 3px; background: #FFF; width: calc(19.5px + (100% - 39px) * var(--p)); }
 #np-thumb { position: absolute; top: 0; width: 39px; height: 24px; border-radius: 12px; background: #FFF; left: calc((100% - 39px) * var(--p)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
-#np-times { position: absolute; left: 16px; right: 16px; top: 507px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: rgba(235, 235, 245, 0.6); font-variant-numeric: tabular-nums; }
-.np-transport { position: absolute; left: 0; right: 0; top: 547px; height: 64px; display: flex; justify-content: center; align-items: center; gap: 40px; font-size: 26px; }
+#np-times { position: absolute; left: 16px; right: 16px; top: 663px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: rgba(235, 235, 245, 0.6); font-variant-numeric: tabular-nums; }
+.np-transport { position: absolute; left: 0; right: 0; top: 698px; height: 64px; display: flex; justify-content: center; align-items: center; gap: 37px; font-size: 28px; }
 #np-play { width: 64px; height: 64px; border-radius: 50%; background: #FFF; display: flex; align-items: center; justify-content: center; }
 #np-play .meter { gap: 6.2px; }
 #np-play .meter i { width: 7.7px; height: 24px; border-radius: 2.4px; --bar: #1F1F1F; }
 #np-play .sym { display: none; color: var(--tint-top); font-size: 27px; margin-left: 4px; }
 #np-play.paused .meter { display: none; }
 #np-play.paused .sym { display: inline-block; }
-.np-controls { position: absolute; left: 34px; right: 34px; top: 634px; display: flex; justify-content: space-between; }
+.np-controls { position: absolute; left: 20px; right: 20px; top: 564px; display: flex; justify-content: space-between; }
 .np-controls > div { min-width: 52px; height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
 .np-controls .speed { font-size: 15px; }
-.np-controls .sym { font-size: 16px; }
+.np-controls .sym { font-size: 15.5px; }
+.np-controls #np-airplay .sym { font-size: 20px; }
 .np-controls .on { background: #FFF; color: #000; }
 
 /* ---------- The "Bookmarked at" toast ---------- */

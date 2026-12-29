@@ -4,15 +4,15 @@ Casterr is made by one person in their spare time. Here's how to help in a way t
 
 ## Report a bug
 
-[Open a bug report](../../issues/new?template=bug.yml). Say what you did, what you expected, and what happened instead. Include your iPhone model, your iOS version, and the Casterr version from Settings. The show's name and a screenshot or screen recording help a lot.
+[Open a bug report](https://github.com/oribarilan/casterr-support/issues/new?template=bug.yml). Say what you did, what you expected, and what happened instead. Include your iPhone model, your iOS version, and the Casterr version from Settings. The show's name and a screenshot or screen recording help a lot.
 
 ## Suggest an idea
 
-[Open an idea](../../issues/new?template=idea.yml). Start with the problem you have, not only the feature you'd like. Casterr's first rule is simplicity, so the best ideas make the app easier to use or add as little as possible. Some good ideas won't fit, and that's okay.
+[Open an idea](https://github.com/oribarilan/casterr-support/issues/new?template=idea.yml). Start with the problem you have, not only the feature you'd like. Casterr's first rule is simplicity, so the best ideas make the app easier to use or add as little as possible. Some good ideas won't fit, and that's okay.
 
 ## Pull requests
 
-Casterr doesn't take pull requests. Writing every line myself keeps the app small and consistent, and keeps review from eating the few hours a week I have for it. You're welcome to fork it under the [license](LICENSE).
+Casterr doesn't take pull requests. Writing every line myself keeps the app small and consistent, and keeps review from eating the few hours a week I have for it.
 
 ## Build your own copy
 
@@ -60,7 +60,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ### iCloud sync
 
-Sync uses the iCloud container `iCloud.sh.oribi.Casterr`. A fork needs its own, which needs a paid Apple Developer account:
+Sync uses the iCloud container `iCloud.sh.oribi.Casterr`. A copy under your own bundle ID needs its own container, which needs a paid Apple Developer account:
 
 1. In `Casterr/Casterr-Device.entitlements` and `Casterr/CarPlay-Simulator.entitlements`, replace `iCloud.sh.oribi.Casterr` with your container. Name it `iCloud.` plus your bundle ID, for example `iCloud.com.yourname.Casterr`, because the iCloud Sync row in Settings reads that default container. Container IDs can't be deleted once created.
 2. Run `xcodegen generate` and build to a phone signed in to iCloud, with automatic signing. Xcode creates the container on the first signed build.

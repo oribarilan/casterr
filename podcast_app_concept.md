@@ -1,7 +1,7 @@
 # Casterr: Product Concept
 
 **Platform:** iOS, native SwiftUI, latest major iOS only
-**Model:** Free, open source (MPL-2.0), local-first, no accounts, no server
+**Model:** Free, local-first, no accounts, no server
 
 ## The pitch
 
@@ -150,10 +150,6 @@ Each milestone is one OpenSpec change.
 Then Casterr becomes my daily driver, and TestFlight follows.
 
 **After the MVP:** listening sessions ("I have 25 minutes"), skip silences, topic-aware learning with Apple's on-device model, transcripts, CarPlay, Apple Watch. Parked work is in `BACKLOG.md`.
-
-## Open questions
-
-- The name still needs a trademark check and an App Store name check before launch.
 
 ## References
 

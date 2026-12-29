@@ -97,5 +97,3 @@ A GitHub Release with the tag `v` and the version (for example `v1.1`) sends tha
 `docs/` is the website, one page that GitHub Pages serves from main. The page tells what Casterr does in a "Homework" and "Casterr" table, and the README tells it in the "What it does" paragraphs. When a fact in one of them changes, change the other in the same commit. When you change the App Store link in `README.md`, make the same change in `docs/index.html`. The page must not load anything from other sites: no JavaScript, no web fonts, no analytics, and no images or styles from another address.
 
 The page shows the teaser from `teaser/`. When you render the teaser again, update the web copy (`docs/videos/casterr-teaser.mp4`) and the poster (`docs/images/teaser-poster.jpg`) in the same commit. `CONTRIBUTING.md` has the ffmpeg command.
-
-The code is licensed under MPL-2.0.

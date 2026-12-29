@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Podcasts, not homework.</strong><br>
-  Guilt-free, private, and open source.
+  Guilt-free and private.
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **Bookmarks and notes.** Save the moments worth keeping. Casterr writes a short note for each one, right on your iPhone, so you can export or share them.
 
-**Yours, really.** No account, no ads, no tracking, and no server between you and your shows. The code is open, so you can check.
+**Yours, really.** No account, no ads, no tracking, and no server between you and your shows.
 
 **Plays well with others.** Bring your shows from any app with OPML, sideload your own audio files, and share clips from shows you follow.
 
@@ -42,10 +42,8 @@ It runs on iPhone with iOS 27.
 
 ## Feedback
 
-Found a bug or have an idea? [Open an issue](../../issues/new/choose).
+Found a bug or have an idea? [Open an issue](https://github.com/oribarilan/casterr-support/issues/new/choose).
 
-## License
+## Credits
 
-Casterr is free software under the [Mozilla Public License 2.0](LICENSE). It reads feeds with [FeedKit](https://github.com/nmdias/FeedKit), under the MIT License.
-
-The Casterr name, app icon and Cassy artwork are not covered by this license. Please don't use them for your own app.
+Casterr reads feeds with [FeedKit](https://github.com/nmdias/FeedKit), under the MIT License.

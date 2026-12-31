@@ -5,7 +5,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Casterr in other apps' share sheets: takes the first audio file, or an Apple Podcasts or Podlink episode link,
-/// drops it where the app picks it up, and shows a short confirmation.
+/// on its own or in a text, drops it where the app picks it up, and shows a short confirmation.
 final class ShareViewController: UIViewController {
     private let card = ShareCard.Model()
 
@@ -32,7 +32,11 @@ final class ShareViewController: UIViewController {
         if let audio = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.audio.identifier) }) {
             outcome = await takeFile(audio)
         } else if let link = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }) {
-            outcome = await takeLink(link)
+            outcome = await takeLink(url(from: link))
+        } else if let text = providers.first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
+        }) {
+            outcome = await takeLink(episodeLink(inTextFrom: text))
         } else {
             outcome = .failed(ShareCard.wrongKind)
         }
@@ -75,12 +79,28 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    private func takeLink(_ provider: NSItemProvider) async -> ShareCard.State {
-        guard let drop = SharedDrop.standard() else { return .failed(ShareCard.unavailable) }
-        let url: URL? = await withCheckedContinuation { continuation in
+    private func url(from provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }
+    }
+
+    private func episodeLink(inTextFrom provider: NSItemProvider) async -> URL? {
+        let text: String? = await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: String.self) { text, _ in continuation.resume(returning: text) }
+        }
+        if let text { return EpisodeLink.first(in: text) }
+        let archive: Data? = await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.plainText.identifier) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+        return archive.flatMap(EpisodeLink.first(inArchivedText:))
+    }
+
+    private func takeLink(_ url: URL?) async -> ShareCard.State {
         guard let url else { return .failed(ShareCard.wrongKind) }
+        guard let drop = SharedDrop.standard() else { return .failed(ShareCard.unavailable) }
         do {
             let episode: DirectoryEpisode
             if let link = ApplePodcastsLink(url) {

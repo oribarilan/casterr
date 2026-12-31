@@ -200,5 +200,9 @@ Checks that need a real iPhone. They came from changes that are otherwise done a
 - [ ] Play an episode, take a phone call and hang up: the episode plays again. Pause an episode, take a call and hang up: it stays paused.
 - [ ] Sign a second iPhone or iPad in to the same iCloud account and install Casterr there: after it has refreshed twice, the Inbox on both devices holds no episode that was already played.
 - [ ] Turn on flight mode and open a show from Find Shows that isn't on the phone: the page says "You're offline. Connect and try again." and nothing shimmers. Turn flight mode off and pull down: the episodes load.
-- [ ] Open Now Playing, go to the Home Screen for a while and come back when new episodes are due: tap Cassy's refresh message inside Now Playing, and the Inbox opens.
-- [ ] Share two audio files to Casterr one right after the other while it is open: both are in the Queue within a few seconds.
+- [x] (2026-12-31) Open Now Playing, go to the Home Screen for a while and come back when new episodes are due: tap Cassy's refresh message inside Now Playing, and the Inbox opens.
+- [x] (2026-12-31) Share two audio files to Casterr one right after the other while it is open: both are in the Queue within a few seconds.
+
+## Episode links in shared text
+
+- [ ] In WhatsApp, share a message with a Podlink episode link to Casterr: Casterr is in the share sheet, the card says "Up next in your Queue" with the title, and the episode is next in the Queue. Share a message with no link: the card says what Casterr takes.

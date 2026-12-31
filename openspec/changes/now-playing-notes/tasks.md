@@ -15,4 +15,4 @@
 - [x] 3.1 Check in the simulator on the smallest and the largest iPhone, with large text, with Reduce Motion, with VoiceOver names, with Hebrew notes, and with the sleep timer counting down. Send the listener screenshots and a video
 - [x] 3.2 Update the Player section of `podcast_app_concept.md`, set version 1.6 and add its changelog section
 - [x] 3.3 Run the package tests, the full UI tests, the lint and `openspec validate now-playing-notes --strict`
-- [ ] 3.4 iPhone check: AirPlay opens the device list from the button row and turns tangerine on a speaker, and a link in the notes opens in the browser while the episode plays on
+- [x] 3.4 iPhone check: AirPlay opens the device list from the button row and turns tangerine on a speaker, and a link in the notes opens in the browser while the episode plays on

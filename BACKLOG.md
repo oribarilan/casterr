@@ -65,3 +65,10 @@ An idea, not started. When the listener shares a file's video or a clip, offer a
 ## Last Queue episode opens behind the Now Playing bar (added 2026-12-29)
 
 A bug, not started and not critical. While an episode plays, tap the last episode in the Queue: its row expands, but its buttons are hidden behind the bar at the bottom. The list should scroll up so the buttons show.
+
+## iPhone checks parked after 1.6 (added 2026-12-31)
+
+Two checks from "1.5.1 fixes" in `openspec/device-checks.md` were not done before 1.6, and they don't block it:
+
+- A call while an episode plays: it plays again after the call. A call while it is paused: it stays paused.
+- A second device on the same iCloud account: after two refreshes, the Inbox holds no episode that was already played.

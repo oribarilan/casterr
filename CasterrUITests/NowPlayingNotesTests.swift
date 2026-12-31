@@ -121,7 +121,13 @@ final class NowPlayingNotesTests: UITestCase {
 
         lines.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
-        notes.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 3, dy: 3)).tap()
+        // Beside any link: some episodes' notes start with one.
+        let links = app.links.allElementsBoundByIndex.map(\.frame)
+        let spot = try XCTUnwrap(
+            stride(from: notes.frame.minY + 3, to: close.frame.minY - 20, by: 10).lazy
+                .map { CGPoint(x: notes.frame.minX + 3, y: $0) }
+                .first { point in !links.contains { $0.contains(point) } }, "links fill the notes")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.x, dy: spot.y)).tap()
         XCTAssertTrue(lines.waitForExistence(timeout: 5), "a tap on the text didn't close the notes")
 
         // The next episode in the Queue starts while the notes are open.

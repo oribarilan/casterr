@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.6.1
+
+- You can share a message with an episode link to Casterr from apps that share it as text, like WhatsApp.
+
 ## 1.6
 
 - Now Playing shows when the episode came out, next to the show name.

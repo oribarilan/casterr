@@ -6,7 +6,7 @@ options:
 settings:
   base:
     # The app's version. Bump it with every listener-facing change, with a matching CHANGELOG.md section.
-    MARKETING_VERSION: "1.6"
+    MARKETING_VERSION: "1.6.1"
     # Every warning stops the build. Fix it; don't silence it.
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
 packages:
@@ -73,11 +73,13 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
-            # Audio files (Ogg voice notes conform too) or one link; other links get the card's explanation.
+            # Audio files (Ogg voice notes conform too), a link, or text that may hold one, as WhatsApp shares a
+            # message; anything without an episode link gets the card's explanation.
             NSExtensionActivationRule: >-
               SUBQUERY (extensionItems, $item, SUBQUERY ($item.attachments, $attachment,
               ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audio"
-              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url").@count >= 1).@count >= 1
+              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count >= 1).@count >= 1
   CasterrUITests:
     type: bundle.ui-testing
     platform: iOS

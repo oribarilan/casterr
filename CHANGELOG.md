@@ -2,6 +2,10 @@
 
 What's new in each version of Casterr, newest first. The app shows these lines in What's New. AGENTS.md says how to add a version.
 
+## 1.6.2
+
+- For a show with a Hebrew or Arabic name, the bar at the bottom shows the minutes left in the right order.
+
 ## 1.6.1
 
 - You can share a message with an episode link to Casterr from apps that share it as text, like WhatsApp.

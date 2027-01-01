@@ -13,6 +13,10 @@ extension String {
         let rightToLeft = letters.count { $0.isRightToLeft }
         return rightToLeft > 0 && rightToLeft * 2 >= letters.count
     }
+
+    /// The text for use inside a longer line. A Hebrew show name at the start of an English line would otherwise lay out
+    /// the whole line from the right: "min left 33". The marks around it are invisible (Unicode's first strong isolate).
+    public var keepingOwnDirection: String { "\u{2068}\(self)\u{2069}" }
 }
 
 extension Unicode.Scalar {

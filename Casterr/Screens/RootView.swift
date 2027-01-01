@@ -197,7 +197,7 @@ private struct MiniPlayer: View {
     /// The show, then the minutes left once the length is known: "Planet Money · 23 min left".
     private var caption: String {
         let show = player.show?.title ?? ""
-        return player.minutesLeft.map { "\(show) · \($0) min left" } ?? show
+        return player.minutesLeft.map { "\(show.keepingOwnDirection) · \($0) min left" } ?? show
     }
 }
 
